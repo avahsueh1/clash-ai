@@ -1,0 +1,334 @@
+{
+  "match_seed": 30000,
+  "schema": "clash-decision-v1",
+  "tick": 280,
+  "state": {
+    "t": 14.0,
+    "team": "blue",
+    "elixir": 6.0000000000000515,
+    "hand": [
+      "skeletons",
+      "cannon",
+      "ice-spirit",
+      "fireball"
+    ],
+    "next": "the-log",
+    "crowns": {
+      "blue": 0,
+      "red": 0
+    },
+    "units": [
+      {
+        "id": 1,
+        "unit": "PrincessTower",
+        "team": "blue",
+        "x": 3.5,
+        "y": 6.5,
+        "hp": 3584.0,
+        "max": 3584.0,
+        "tower": "princess",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 2,
+        "unit": "PrincessTower",
+        "team": "blue",
+        "x": 14.5,
+        "y": 6.5,
+        "hp": 3584.0,
+        "max": 3584.0,
+        "tower": "princess",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 3,
+        "unit": "KingTower",
+        "team": "blue",
+        "x": 9.0,
+        "y": 3.0,
+        "hp": 6144.0,
+        "max": 6144.0,
+        "tower": "king",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 4,
+        "unit": "PrincessTower",
+        "team": "red",
+        "x": 3.5,
+        "y": 25.5,
+        "hp": 3584.0,
+        "max": 3584.0,
+        "tower": "princess",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 5,
+        "unit": "PrincessTower",
+        "team": "red",
+        "x": 14.5,
+        "y": 25.5,
+        "hp": 3584.0,
+        "max": 3584.0,
+        "tower": "princess",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 6,
+        "unit": "KingTower",
+        "team": "red",
+        "x": 9.0,
+        "y": 29.0,
+        "hp": 6144.0,
+        "max": 6144.0,
+        "tower": "king",
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 7,
+        "unit": "Musketeer",
+        "team": "blue",
+        "x": 3.492715493968685,
+        "y": 12.399933664464342,
+        "hp": 720.0,
+        "max": 720.0,
+        "tower": null,
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      },
+      {
+        "id": 8,
+        "unit": "IceSpirits",
+        "team": "red",
+        "x": 3.506428556669149,
+        "y": 17.00000688773141,
+        "hp": 12.0,
+        "max": 230.0,
+        "tower": null,
+        "deploying": false,
+        "frozen": false,
+        "hidden": false
+      }
+    ]
+  },
+  "legal_plays": [
+    [
+      "skeletons",
+      3.5,
+      13
+    ],
+    [
+      "skeletons",
+      14.5,
+      13
+    ],
+    [
+      "skeletons",
+      3.5,
+      14
+    ],
+    [
+      "skeletons",
+      14.5,
+      14
+    ],
+    [
+      "skeletons",
+      3.5,
+      9
+    ],
+    [
+      "skeletons",
+      14.5,
+      9
+    ],
+    [
+      "skeletons",
+      9,
+      10.5
+    ],
+    [
+      "skeletons",
+      7.5,
+      11.5
+    ],
+    [
+      "skeletons",
+      10.5,
+      11.5
+    ],
+    [
+      "skeletons",
+      3.5,
+      4.5
+    ],
+    [
+      "skeletons",
+      14.5,
+      4.5
+    ],
+    [
+      "skeletons",
+      3.5032142783345748,
+      9
+    ],
+    [
+      "cannon",
+      3.5,
+      13
+    ],
+    [
+      "cannon",
+      14.5,
+      13
+    ],
+    [
+      "cannon",
+      3.5,
+      14
+    ],
+    [
+      "cannon",
+      14.5,
+      14
+    ],
+    [
+      "cannon",
+      3.5,
+      9
+    ],
+    [
+      "cannon",
+      14.5,
+      9
+    ],
+    [
+      "cannon",
+      9,
+      10.5
+    ],
+    [
+      "cannon",
+      7.5,
+      11.5
+    ],
+    [
+      "cannon",
+      10.5,
+      11.5
+    ],
+    [
+      "cannon",
+      3.5,
+      4.5
+    ],
+    [
+      "cannon",
+      14.5,
+      4.5
+    ],
+    [
+      "cannon",
+      3.5032142783345748,
+      9
+    ],
+    [
+      "ice-spirit",
+      3.5,
+      13
+    ],
+    [
+      "ice-spirit",
+      14.5,
+      13
+    ],
+    [
+      "ice-spirit",
+      3.5,
+      14
+    ],
+    [
+      "ice-spirit",
+      14.5,
+      14
+    ],
+    [
+      "ice-spirit",
+      3.5,
+      9
+    ],
+    [
+      "ice-spirit",
+      14.5,
+      9
+    ],
+    [
+      "ice-spirit",
+      9,
+      10.5
+    ],
+    [
+      "ice-spirit",
+      7.5,
+      11.5
+    ],
+    [
+      "ice-spirit",
+      10.5,
+      11.5
+    ],
+    [
+      "ice-spirit",
+      3.5,
+      4.5
+    ],
+    [
+      "ice-spirit",
+      14.5,
+      4.5
+    ],
+    [
+      "ice-spirit",
+      3.5032142783345748,
+      9
+    ],
+    [
+      "fireball",
+      3.506428556669149,
+      17.00000688773141
+    ],
+    [
+      "fireball",
+      3.5,
+      25.5
+    ],
+    [
+      "fireball",
+      14.5,
+      25.5
+    ],
+    [
+      "fireball",
+      9.0,
+      29.0
+    ]
+  ],
+  "target": [
+    "skeletons",
+    3.5032142783345748,
+    9.0
+  ]
+}
