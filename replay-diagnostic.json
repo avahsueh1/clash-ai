@@ -1,0 +1,240 @@
+[
+  {
+    "source_row": 4089,
+    "source_shard": 0,
+    "replay_tag": "00d2b3adfb15487d919f27b88a237e2c",
+    "recorded_tower_levels": {
+      "team": 0,
+      "opponent": 0
+    },
+    "unsupported_deck_cards": {
+      "team": [
+        "balloon-hero",
+        "barbarian-barrel",
+        "freeze",
+        "goblin-cage-ev1",
+        "lumberjack-ev1"
+      ],
+      "opponent": [
+        "lightning"
+      ]
+    },
+    "skipped_actions": [
+      {
+        "tick": 184,
+        "kind": "play_card",
+        "card": "freeze"
+      }
+    ],
+    "actions_applied": 5,
+    "recorded_actions": 11,
+    "actions_after_simulator_end": 5,
+    "simulated_end_tick": 661,
+    "comparison_tick": 1731,
+    "simulator_ended": true,
+    "expected": {
+      "team": {
+        "crowns": 0,
+        "hp": {
+          "king": 0,
+          "princess_left": 0,
+          "princess_right": 0
+        }
+      },
+      "opponent": {
+        "crowns": 3,
+        "hp": {
+          "king": 6978,
+          "princess_left": 4424,
+          "princess_right": 4424
+        }
+      }
+    },
+    "observed": {
+      "team": {
+        "crowns": 0,
+        "hp": {
+          "king": 0,
+          "princess_left": 1400,
+          "princess_right": 0
+        }
+      },
+      "opponent": {
+        "crowns": 3,
+        "hp": {
+          "king": 2400,
+          "princess_left": 1400,
+          "princess_right": 1400
+        }
+      }
+    },
+    "crowns_match": true,
+    "tower_hp_match": false
+  },
+  {
+    "source_row": 1365,
+    "source_shard": 0,
+    "replay_tag": "7701c6dad16544ef81515b19071eec3f",
+    "recorded_tower_levels": {
+      "team": 16,
+      "opponent": 16
+    },
+    "unsupported_deck_cards": {
+      "team": [
+        "berserker-hero",
+        "cannon-ev1",
+        "giant-snowball-ev1",
+        "rocket"
+      ],
+      "opponent": [
+        "cannon-ev1",
+        "ice-golem-hero",
+        "musketeer-hero"
+      ]
+    },
+    "skipped_actions": [
+      {
+        "tick": 195,
+        "kind": "play_card",
+        "card": "ice-golem"
+      },
+      {
+        "tick": 411,
+        "kind": "play_card",
+        "card": "berserker"
+      },
+      {
+        "tick": 731,
+        "kind": "play_card",
+        "card": "berserker"
+      }
+    ],
+    "actions_applied": 8,
+    "recorded_actions": 11,
+    "actions_after_simulator_end": 0,
+    "simulated_end_tick": 1051,
+    "comparison_tick": 1051,
+    "simulator_ended": false,
+    "expected": {
+      "team": {
+        "crowns": 3,
+        "hp": {
+          "king": 7453,
+          "princess_left": 4858,
+          "princess_right": 4858
+        }
+      },
+      "opponent": {
+        "crowns": 0,
+        "hp": {
+          "king": 0,
+          "princess_left": 0,
+          "princess_right": 0
+        }
+      }
+    },
+    "observed": {
+      "team": {
+        "crowns": 0,
+        "hp": {
+          "king": 9486,
+          "princess_left": 5726,
+          "princess_right": 5726
+        }
+      },
+      "opponent": {
+        "crowns": 0,
+        "hp": {
+          "king": 9816,
+          "princess_left": 5726,
+          "princess_right": 4685
+        }
+      }
+    },
+    "crowns_match": false,
+    "tower_hp_match": false
+  },
+  {
+    "source_row": 4254,
+    "source_shard": 0,
+    "replay_tag": "785a60752a6c4a7789da33b7aef39943",
+    "recorded_tower_levels": {
+      "team": 16,
+      "opponent": 16
+    },
+    "unsupported_deck_cards": {
+      "team": [
+        "arrows",
+        "battle-ram-ev1",
+        "elite-barbarians-ev1",
+        "heal-spirit"
+      ],
+      "opponent": [
+        "cannon-ev1",
+        "musketeer-hero",
+        "skeletons-ev1"
+      ]
+    },
+    "skipped_actions": [
+      {
+        "tick": 566,
+        "kind": "play_card",
+        "card": "skeletons"
+      },
+      {
+        "tick": 834,
+        "kind": "play_card",
+        "card": "musketeer"
+      },
+      {
+        "tick": 905,
+        "kind": "activate_ability",
+        "card": null
+      }
+    ],
+    "actions_applied": 6,
+    "recorded_actions": 9,
+    "actions_after_simulator_end": 0,
+    "simulated_end_tick": 1221,
+    "comparison_tick": 1221,
+    "simulator_ended": false,
+    "expected": {
+      "team": {
+        "crowns": 0,
+        "hp": {
+          "king": 0,
+          "princess_left": 0,
+          "princess_right": 0
+        }
+      },
+      "opponent": {
+        "crowns": 3,
+        "hp": {
+          "king": 7728,
+          "princess_left": 4858,
+          "princess_right": 4858
+        }
+      }
+    },
+    "observed": {
+      "team": {
+        "crowns": 0,
+        "hp": {
+          "king": 9816,
+          "princess_left": 3601,
+          "princess_right": 3011
+        }
+      },
+      "opponent": {
+        "crowns": 0,
+        "hp": {
+          "king": 9816,
+          "princess_left": 5726,
+          "princess_right": 5726
+        }
+      }
+    },
+    "crowns_match": false,
+    "tower_hp_match": false
+  }
+]

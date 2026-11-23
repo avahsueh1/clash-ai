@@ -1,0 +1,38 @@
+{
+  "policy": {
+    "push_threshold": 6.380054577781149,
+    "crown_gap_weight": -0.4855125825596021,
+    "late_game_weight": -0.7326480370767959,
+    "decision_interval": 0.640161958889025
+  },
+  "training_matches": 100,
+  "generations": [
+    {
+      "generation": 1,
+      "matches_per_candidate": 4,
+      "selected_score": 2.0,
+      "updated": false
+    },
+    {
+      "generation": 2,
+      "matches_per_candidate": 4,
+      "selected_score": 2.0,
+      "updated": false
+    },
+    {
+      "generation": 3,
+      "matches_per_candidate": 4,
+      "selected_score": 3.0,
+      "updated": true
+    },
+    {
+      "generation": 4,
+      "matches_per_candidate": 8,
+      "selected_score": 4.0,
+      "updated": false
+    }
+  ],
+  "held_out_matches_vs_baseline": 24,
+  "held_out_points_vs_baseline": 12.0,
+  "scope": "Simulation only. The policy tunes decision timing and aggression over scripted actions."
+}

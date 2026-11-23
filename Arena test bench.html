@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena test bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E4E8E2; --panel:#F4F6F2; --ink:#1E252B; --muted:#5A6670; --line:#C6CDC3;
+  --field:#B7C6A0; --grid:#A7B78F; --river:#7FA7BC; --bridge:#A8916A; --tower-ink:#1E252B;
+  --blue:#2457C5; --red:#C23B33; --sel:#1E252B; --chip:#E3E8DF;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15191C; --panel:#1C2226; --ink:#E3E8EA; --muted:#94A1A9; --line:#2F383E;
+    --field:#2D3B2B; --grid:#364632; --river:#2B4D5F; --bridge:#5D503D; --tower-ink:#E3E8EA;
+    --blue:#6390F2; --red:#E46A60; --sel:#E3E8EA; --chip:#252C31;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15191C; --panel:#1C2226; --ink:#E3E8EA; --muted:#94A1A9; --line:#2F383E;
+  --field:#2D3B2B; --grid:#364632; --river:#2B4D5F; --bridge:#5D503D; --tower-ink:#E3E8EA;
+  --blue:#6390F2; --red:#E46A60; --sel:#E3E8EA; --chip:#252C31;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
+header h1{font:700 2.1rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 6px;letter-spacing:.01em}
+header p{margin:0;color:var(--muted);max-width:68ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;margin-top:18px;align-items:start}
+.stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.arena-box{position:relative;width:100%;display:flex;justify-content:center}
+canvas{display:block;border-radius:6px;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px var(--line)}
+.status{display:flex;gap:16px;flex-wrap:wrap;font:600 .95rem "Barlow Condensed",sans-serif;color:var(--muted)}
+.status b{color:var(--ink);font-weight:600}
+.banner{position:absolute;inset:auto 0 45% 0;text-align:center;font:700 2rem "Barlow Condensed",sans-serif;pointer-events:none}
+.banner span{background:var(--panel);padding:6px 18px;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:14px}
+aside h2{font:600 1.15rem "Barlow Condensed",sans-serif;margin:0 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select,input[type=number],input[type=search]{font:500 .9rem Barlow,sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button.team-blue[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.team-red[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=search]{width:100%}
+input[type=number]{width:64px}
+.cards{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:5px;margin-top:6px}
+.cards button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;padding:5px 9px}
+.cards button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.cards .el{color:var(--muted);font-variant-numeric:tabular-nums}
+.cards button[aria-pressed="true"] .el{color:inherit}
+label.ck{display:flex;gap:6px;align-items:center;font-size:.9rem}
+.knob{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:.9rem}
+.knob input[type=range]{grid-column:1/-1;width:100%}
+.inspect{font-size:.88rem;min-height:120px}
+.inspect table{border-collapse:collapse;width:100%}
+.inspect td{padding:2px 0;border-bottom:1px solid var(--line)}
+.inspect td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.inspect .empty{color:var(--muted)}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.notes{margin-top:24px;max-width:72ch;color:var(--muted);font-size:.92rem}
+.notes h2{font:600 1.15rem "Barlow Condensed",sans-serif;color:var(--ink);margin:0 0 4px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Arena test bench</h1>
+  <p>Every block is a card, sized by its collision radius and driven by its stats from the game files (RoyaleAPI cr-api-data, last updated October 2023). Pick a card, then click the arena to drop it.</p>
+</header>
+<div class="layout">
+  <div class="stage">
+    <div class="arena-box" id="box"><canvas id="cv" aria-label="Arena. Click to place the selected card."></canvas><div class="banner" id="banner" hidden><span id="bannerText"></span></div></div>
+    <div class="status"><span>Time <b id="clock">0.0 s</b></span><span>Units <b id="count">0</b></span><span id="runState"><b>Paused</b></span><span id="msg" role="status" style="color:var(--red)"></span></div>
+  </div>
+  <aside>
+    <section>
+      <h2>Card</h2>
+      <input type="search" id="search" placeholder="Search cards" aria-label="Search cards">
+      <div class="cards" id="cards" role="listbox" aria-label="Cards"></div>
+    </section>
+    <section>
+      <div class="row">
+        <button class="team-blue" id="tBlue" aria-pressed="true">Blue (bottom)</button>
+        <button class="team-red" id="tRed" aria-pressed="false">Red (top)</button>
+        <label class="ck">Level <input type="number" id="level" min="1" max="15" value="11"></label>
+      </div>
+    </section>
+    <section>
+      <h2>Run</h2>
+      <div class="row">
+        <button id="play">Play</button>
+        <button id="step">Step 0.05 s</button>
+        <select id="speed" aria-label="Speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <button id="clear">Clear units</button>
+        <button id="reset">Reset all</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button data-scn="hog">Hog meets Giant</button>
+        <button data-scn="golem">Golem dies</button>
+        <button data-scn="duel">Knight duel</button>
+        <button data-scn="bandit">Bandit dash</button>
+        <button data-scn="leap">Mega Knight leap</button>
+        <button data-scn="prince">Prince charge</button>
+      </div>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <div class="row">
+        <label class="ck"><input type="checkbox" id="showRange" checked> Attack range</label>
+        <label class="ck"><input type="checkbox" id="showSight"> Sight</label>
+        <label class="ck"><input type="checkbox" id="showTrails" checked> Paths</label>
+        <label class="ck"><input type="checkbox" id="freePlace"> Place anywhere (testing)</label>
+      </div>
+    </section>
+    <section>
+      <h2>Physics guesses</h2>
+      <p class="hint">These aren’t in the game files. They’re the knobs you’d fit from video.</p>
+      <div class="knob" style="margin-top:6px"><span>Push strength per tick</span><b id="pushV">0.50</b><input type="range" id="push" min="0.05" max="1" step="0.05" value="0.5"></div>
+      <label class="ck" style="margin-top:6px"><input type="checkbox" id="massSplit" checked> Heavier unit gets pushed less</label>
+      <label class="ck"><input type="checkbox" id="edgeRange" checked> Measure range edge to edge</label>
+      <div class="knob" style="margin-top:8px"><span>Bandit dash speed (tiles/s)</span><b id="dashV">8.3</b><input type="range" id="dashSpeed" min="2" max="16" step="0.1" value="8.3"></div>
+      <p class="hint">Unknown: 8.3 is a guess from the files. Measure it from video.</p>
+      <label class="ck"><input type="checkbox" id="dashRiver"> Dashes can cross the river</label>
+      <div class="knob" style="margin-top:6px"><span>Charge starts after (tiles)</span><b id="chargeV">3.0</b><input type="range" id="chargeDist" min="0.5" max="6" step="0.1" value="3"></div>
+    </section>
+    <section>
+      <h2>Inspect</h2>
+      <div class="inspect" id="inspect"><p class="empty">Hover a block to see its stats.</p></div>
+    </section>
+  </aside>
+</div>
+<div class="notes">
+  <h2>What this leaves out</h2>
+  <p>No elixir, spells, inferno ramp-up, freezes, shields, evolutions, heroes, champion abilities or the Fisherman’s hook. Dashes (Bandit), leaps (Mega Knight) and charges (Prince, Dark Prince, Battle Ram, Ram Rider) are in, with dash and charge damage scaled from their level-1 values. Pathing is simplified to “head for the nearest useful bridge,” and retargeting follows a basic nearest-enemy rule. HP and damage use each card’s per-level table at the level you choose, with rarity offsets (Rare starts at level 3, Epic at 6, Legendary at 9, Champion at 11), and may not match current balance.</p>
+</div>
+</div>
+<script>
+const DATA = {"units":{"Knight":{"n":"Knight","id":"Knight","hp":[690,759,834,917,1007,1104,1214,1331,1462,1607,1766,1938,2132,2339,2566,2822,3105,3415,3760],"dmg":[79,86,95,105,115,126,139,152,167,184,202,221,244,267,293,323,355,391,430],"hs":1.2,"lt":0.7,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.5,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Archer":{"n":"Archer","id":"Archer","hp":[119,130,143,158,173,190,209,229,252,277,304,334,367,403,442,486,535,589,648],"dmg":[42,46,50,55,61,67,73,81,89,97,107,118,129,142,156,171,189,207,228],"hs":0.9,"lt":0.4,"sp":1.0,"rng":5.0,"sight":5.5,"r":0.5,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Goblin":{"n":"Goblin","id":"Goblin","hp":[79,86,95,105,115,126,139,152,167,184,202,221,244,267,293,323,355,391,430],"dmg":[47,51,56,62,68,75,82,90,99,109,120,132,145,159,174,192,211,232,256],"hs":1.1,"lt":0.7,"sp":2.0,"rng":0.5,"sight":5.5,"r":0.5,"m":2,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Giant":{"n":"Giant","id":"Giant","hp":[1930,2123,2335,2566,2817,3088,3396,3724,4091,4496,4940,5423,5963,6542,7179,7893,8685],"dmg":[120,132,145,159,175,192,211,231,254,279,307,337,370,406,446,490,540],"hs":1.5,"lt":1.0,"sp":0.75,"rng":1.2,"sight":7.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Pekka":{"n":"P.E.K.K.A","id":"Pekka","hp":[2350,2585,2843,3125,3431,3760,4136,4535,4982,5475,6016,6603,7261,7966],"dmg":[510,561,617,678,744,816,897,984,1081,1188,1305,1433,1575,1728],"hs":1.8,"lt":1.3,"sp":0.75,"rng":1.2,"sight":5.0,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Minion":{"n":"Minion","id":"Minion","hp":[90,99,108,119,131,144,158,173,190,209,230,252,278,305,334,368,405,445,490],"dmg":[46,50,55,61,67,73,80,88,97,107,117,129,142,155,171,188,207,227,250],"hs":1.0,"lt":0.5,"sp":1.5,"rng":1.6,"sight":5.5,"r":0.5,"m":2,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Balloon":{"n":"Balloon","id":"Balloon","hp":[1050,1155,1270,1396,1533,1680,1848,2026,2226,2446,2688,2950,3244,3559],"dmg":[400,440,484,532,584,640,704,772,848,932,1024,1124,1236,1356],"hs":2.0,"lt":1.8,"sp":1.0,"rng":0.1,"sight":7.7,"r":0.5,"m":6,"air":false,"gnd":true,"fly":true,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":"BalloonBomb","dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BalloonBomb":{"n":"Bomb","id":"BalloonBomb","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.45,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":3.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":[150],"ddr":3.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Witch":{"n":"Witch","id":"Witch","hp":[524,576,634,696,765,838,922,1011,1110,1220,1341,1472,1619,1776],"dmg":[84,92,101,111,122,134,147,162,178,195,215,236,259,284],"hs":1.1,"lt":0.4,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.5,"m":8,"air":true,"gnd":true,"fly":false,"bo":false,"spl":1.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"Skeleton","sn":4,"sp_t":7.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Skeleton":{"n":"Skeleton","id":"Skeleton","hp":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"dmg":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"hs":1.0,"lt":0.5,"sp":1.5,"rng":0.5,"sight":5.5,"r":0.5,"m":1,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Barbarian":{"n":"Barbarian","id":"Barbarian","hp":[262,288,317,348,382,419,461,505,555,610,670,736,809,888,974,1071,1179,1296,1427],"dmg":[75,82,90,99,109,120,132,144,159,174,192,210,231,254,279,306,337,371,408],"hs":1.3,"lt":0.9,"sp":1.0,"rng":0.7,"sight":5.5,"r":0.5,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Golem":{"n":"Golem","id":"Golem","hp":[3200,3520,3872,4256,4672,5120,5632,6176,6784,7456,8192,8992,9888,10848],"dmg":[195,214,235,259,284,312,343,376,413,454,499,547,602,661],"hs":2.5,"lt":1.5,"sp":0.75,"rng":0.75,"sight":7.0,"r":0.75,"m":20,"air":true,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":3.0,"life":0.0,"jump":false,"rar":"Epic","ds":"Golemite","dsc":2,"dd":[140],"ddr":2.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Golemite":{"n":"Golemite","id":"Golemite","hp":[650,715,786,864,949,1040,1144,1254,1378,1514,1664,1826,2008,2203],"dmg":[31,34,37,41,45,49,54,59,65,72,79,87,95,105],"hs":2.5,"lt":1.5,"sp":0.75,"rng":0.25,"sight":7.0,"r":0.5,"m":6,"air":true,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":[62],"ddr":2.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Valkyrie":{"n":"Valkyrie","id":"Valkyrie","hp":[900,990,1089,1197,1314,1440,1584,1737,1908,2097,2304,2529,2781,3051,3348,3681,4050],"dmg":[126,138,152,167,183,201,221,243,267,293,322,354,389,427,468,515,567],"hs":1.5,"lt":1.4,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.5,"m":5,"air":false,"gnd":true,"fly":false,"bo":false,"spl":2.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Bomber":{"n":"Bomber","id":"Bomber","hp":[130,143,157,172,189,208,228,250,275,302,332,365,401,440,483,531,585,643,708],"dmg":[87,95,105,115,127,139,153,167,184,202,222,244,268,294,323,355,391,430,474],"hs":1.8,"lt":1.6,"sp":1.0,"rng":4.5,"sight":5.5,"r":0.5,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.5,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Musketeer":{"n":"Musketeer","id":"Musketeer","hp":[340,374,411,452,496,544,598,656,720,792,870,955,1050,1152,1264,1390,1530],"dmg":[103,113,124,136,150,164,181,198,218,239,263,289,318,349,383,421,463],"hs":1.0,"lt":0.2,"sp":1.0,"rng":6.0,"sight":6.0,"r":0.5,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BabyDragon":{"n":"Baby Dragon","id":"BabyDragon","hp":[720,792,871,957,1051,1152,1267,1389,1526,1677,1843,2023,2224,2440],"dmg":[100,110,121,133,146,160,176,193,212,233,256,281,309,339],"hs":1.5,"lt":1.2,"sp":1.5,"rng":3.5,"sight":5.5,"r":0.5,"m":5,"air":true,"gnd":true,"fly":true,"bo":false,"spl":1.2,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Prince":{"n":"Prince","id":"Prince","hp":[1200,1320,1452,1596,1752,1920,2112,2316,2544,2796,3072,3372,3708,4068],"dmg":[245,269,296,325,357,392,431,472,519,570,627,688,757,830],"hs":1.4,"lt":0.9,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.6,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":3.0,"cmult":2.0,"dspec":490},"Wizard":{"n":"Wizard","id":"Wizard","hp":[340,374,411,452,496,544,598,656,720,792,870,955,1050,1152,1264,1390,1530],"dmg":[133,146,160,176,194,212,234,256,281,309,340,373,410,450,494,543,598],"hs":1.4,"lt":1.0,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.5,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":1.5,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MiniPekka":{"n":"Mini P.E.K.K.A","id":"MiniPekka","hp":[642,706,776,853,937,1027,1129,1239,1361,1495,1643,1804,1983,2176,2388,2625,2889],"dmg":[340,374,411,452,496,544,598,656,720,792,870,955,1050,1152,1264,1390,1530],"hs":1.6,"lt":1.1,"sp":1.5,"rng":0.8,"sight":5.5,"r":0.45,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SpearGoblin":{"n":"Spear Goblin","id":"SpearGoblin","hp":[52,57,62,69,75,83,91,100,110,121,133,146,160,176,193,212,234,257,283],"dmg":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"hs":1.7,"lt":1.2,"sp":2.0,"rng":5.5,"sight":5.5,"r":0.5,"m":1,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GiantSkeleton":{"n":"Giant Skeleton","id":"GiantSkeleton","hp":[2140,2354,2589,2846,3124,3424,3766,4130,4536,4986,5478,6013,6612,7254],"dmg":[167,183,202,222,243,267,293,322,354,389,427,469,516,566],"hs":1.4,"lt":1.1,"sp":1.0,"rng":0.8,"sight":5.0,"r":1.0,"m":18,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":"GiantSkeletonBomb","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GiantSkeletonBomb":{"n":"Bomb","id":"GiantSkeletonBomb","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.45,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":3.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":[334],"ddr":3.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"HogRider":{"n":"Hog Rider","id":"HogRider","hp":[800,880,968,1064,1168,1280,1408,1544,1696,1864,2048,2248,2472,2712,2976,3272,3600],"dmg":[150,165,181,199,219,240,264,289,318,349,384,421,463,508,558,613,675],"hs":1.6,"lt":1.0,"sp":2.0,"rng":0.8,"sight":9.5,"r":0.6,"m":4,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":0.0,"cmult":0.0,"dspec":0},"IceWizard":{"n":"Ice Wizard","id":"IceWizard","hp":[569,625,688,756,830,910,1001,1098,1206,1325,1456],"dmg":[75,82,90,99,109,120,132,144,159,174,192],"hs":1.7,"lt":1.2,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.5,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":1.0,"ps":11.666666666666666,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RoyalGiant":{"n":"Royal Giant","id":"RoyalGiant","hp":[1200,1320,1452,1596,1752,1920,2112,2316,2544,2796,3072,3372,3708,4068,4464,4908,5400,5940,6540],"dmg":[120,132,145,159,175,192,211,231,254,279,307,337,370,406,446,490,540,594,654],"hs":1.7,"lt":0.8,"sp":0.75,"rng":5.0,"sight":7.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SkeletonWarrior":{"n":"Guard","id":"SkeletonWarrior","hp":[51,56,61,67,74,81,89,98,108,118,130,143,157,172],"dmg":[76,83,91,101,110,121,133,146,161,177,194,213,234,257],"hs":1.0,"lt":0.6,"sp":1.5,"rng":1.6,"sight":5.5,"r":0.5,"m":1,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Princess":{"n":"Princess","id":"Princess","hp":[216,237,261,287,315,345,380,416,457,503,552],"dmg":[0],"hs":3.0,"lt":2.5,"sp":1.0,"rng":9.0,"sight":9.5,"r":0.5,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":2.5,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"DarkPrince":{"n":"Dark Prince","id":"DarkPrince","hp":[750,825,907,997,1095,1200,1320,1447,1590,1747,1920,2107,2317,2542],"dmg":[155,170,187,206,226,248,272,299,328,361,396,435,478,525],"hs":1.3,"lt":0.9,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.6,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.1,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":3.5,"cmult":2.0,"dspec":310},"ThreeMusketeer":{"n":"Musketeer","id":"ThreeMusketeer","hp":[340,374,411,452,496,544,598,656,720,792,870,955,1050,1152,1264,1390,1530],"dmg":[103,113,124,136,150,164,181,198,218,239,263,289,318,349,383,421,463],"hs":1.0,"lt":0.2,"sp":1.0,"rng":6.0,"sight":6.0,"r":0.5,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"LavaHound":{"n":"Lava Hound","id":"LavaHound","hp":[3150,3465,3811,4189,4599,5040,5544,6079,6678,7339,8064],"dmg":[45,49,54,59,65,72,79,86,95,104,115],"hs":1.3,"lt":0.3,"sp":0.75,"rng":3.5,"sight":5.5,"r":0.75,"m":5,"air":true,"gnd":true,"fly":true,"bo":true,"spl":0.0,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":"LavaPups","dsc":6,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"LavaPups":{"n":"Lava Pups","id":"LavaPups","hp":[179,196,216,238,261,286,315,345,379,417,458],"dmg":[75,82,90,99,109,120,132,144,159,174,192],"hs":1.7,"lt":0.7,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.45,"m":5,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"IceSpirits":{"n":"Ice Spirit","id":"IceSpirits","hp":[90,99,108,119,131,144,158,173,190,209,230,252,278,305,334,368,405,445,490],"dmg":[43,47,52,57,62,68,75,82,91,100,110,120,132,145,159,175,193,212,234],"hs":0.3,"lt":0.1,"sp":2.0,"rng":2.5,"sight":5.5,"r":0.4,"m":1,"air":true,"gnd":true,"fly":false,"bo":false,"spl":1.5,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"FireSpirits":{"n":"Fire Spirit","id":"FireSpirits","hp":[90,99,108,119,131,144,158,173,190,209,230,252,278,305,334,368,405,445,490],"dmg":[81,89,98,107,118,129,142,156,171,188,207,227,250,274,301,331,364,400,441],"hs":0.3,"lt":0.1,"sp":2.0,"rng":2.0,"sight":5.5,"r":0.4,"m":1,"air":true,"gnd":true,"fly":false,"bo":false,"spl":2.3,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Miner":{"n":"Miner","id":"Miner","hp":[1000,1100,1210,1330,1460,1600,1760,1930,2120,2330,2560],"dmg":[160,176,193,212,233,256,281,308,339,372,409],"hs":1.2,"lt":0.7,"sp":1.5,"rng":1.2,"sight":5.5,"r":0.5,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ZapMachine":{"n":"Sparky","id":"ZapMachine","hp":[1200,1320,1452,1596,1752,1920,2112,2316,2544,2796,3072],"dmg":[1100,1210,1331,1463,1606,1760,1936,2123,2332,2563,2816],"hs":4.0,"lt":3.0,"sp":0.75,"rng":5.0,"sight":5.0,"r":1.0,"m":18,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.8,"ps":23.333333333333332,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Bowler":{"n":"Bowler","id":"Bowler","hp":[1300,1430,1573,1729,1898,2080,2288,2509,2756,3029,3328,3653,4017,4407],"dmg":[180,198,217,239,262,288,316,347,381,419,460,505,556,610],"hs":2.5,"lt":2.0,"sp":0.75,"rng":4.0,"sight":5.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.8,"ps":2.8333333333333335,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RageBarbarian":{"n":"Rage Barbarian","id":"RageBarbarian","hp":[1060,1166,1282,1409,1547,1696,1865,2045,2247,2469,2713],"dmg":[200,220,242,266,292,320,352,386,424,466,512],"hs":0.8,"lt":0.4,"sp":2.0,"rng":0.7,"sight":5.5,"r":0.5,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":"RageBarbarianBottle","dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RageBarbarianBottle":{"n":"RageBarbarianBottle","id":"RageBarbarianBottle","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.5,"m":0,"air":false,"gnd":false,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":0.5,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BattleRam":{"n":"Battle Ram","id":"BattleRam","hp":[456,501,551,606,665,729,802,880,966,1062,1167,1281,1409,1545,1696,1865,2052],"dmg":[135,148,163,179,197,216,237,260,286,314,345,379,417,457,502,552,607],"hs":0.4,"lt":0.05,"sp":1.0,"rng":0.5,"sight":5.5,"r":0.75,"m":6,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":"Barbarian","dsc":2,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":3.0,"cmult":2.0,"dspec":270},"InfernoDragon":{"n":"Inferno Dragon","id":"InfernoDragon","hp":[1070,1177,1294,1423,1562,1712,1883,2065,2268,2493,2739],"dmg":[30,33,36,39,43,48,52,57,63,69,76],"hs":0.4,"lt":1.2,"sp":1.0,"rng":3.5,"sight":5.5,"r":0.5,"m":5,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"IceGolemite":{"n":"Golemite","id":"IceGolemite","hp":[565,621,683,751,824,904,994,1090,1197,1316,1446,1587,1745,1915,2101,2310,2542],"dmg":[40,44,48,53,58,64,70,77,84,93,102,112,123,135,148,163,180],"hs":2.5,"lt":1.5,"sp":0.75,"rng":0.75,"sight":7.0,"r":0.7,"m":6,"air":true,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":[40],"ddr":2.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MegaMinion":{"n":"Mega Minion","id":"MegaMinion","hp":[395,434,477,525,576,632,695,762,837,920,1011,1109,1220,1339,1469,1615,1777],"dmg":[147,161,177,195,214,235,258,283,311,342,376,413,454,498,546,601,661],"hs":1.5,"lt":1.1,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.6,"m":6,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BlowdartGoblin":{"n":"Blowdart Goblin","id":"BlowdartGoblin","hp":[123,135,148,163,179,196,216,237,260,286,314,345,380,416,457,503,553],"dmg":[62,68,75,82,90,99,109,119,131,144,158,174,191,210,230,253,279],"hs":0.7,"lt":0.35,"sp":2.0,"rng":6.5,"sight":7.5,"r":0.5,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":13.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElectroWizard":{"n":"Electro Wizard","id":"ElectroWizard","hp":[590,649,713,784,861,944,1038,1138,1250,1374,1510],"dmg":[91,100,110,121,132,145,160,175,192,212,232],"hs":1.8,"lt":1.2,"sp":1.5,"rng":5.0,"sight":5.5,"r":0.5,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"AngryBarbarian":{"n":"Elite Barbarian","id":"AngryBarbarian","hp":[524,576,634,696,765,838,922,1011,1110,1220,1341,1472,1619,1776,1949,2143,2358,2593,2855],"dmg":[150,165,181,199,219,240,264,289,318,349,384,421,463,508,558,613,675,742,817],"hs":1.4,"lt":0.9,"sp":1.5,"rng":1.2,"sight":6.0,"r":0.5,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Hunter":{"n":"Hunter","id":"Hunter","hp":[524,576,634,696,765,838,922,1011,1110,1220,1341,1472,1619,1776],"dmg":[53,58,64,70,77,84,93,102,112,123,135,148,163,179],"hs":2.2,"lt":1.4,"sp":1.0,"rng":4.0,"sight":5.5,"r":0.6,"m":5,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.07,"ps":9.166666666666666,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"AxeMan":{"n":"Executioner","id":"AxeMan","hp":[800,880,968,1064,1168,1280,1408,1544,1696,1864,2048,2248,2472,2712],"dmg":[106,116,128,140,154,169,186,204,224,246,271,297,327,359],"hs":0.9,"lt":0.4,"sp":1.0,"rng":4.5,"sight":5.5,"r":0.6,"m":4,"air":true,"gnd":true,"fly":false,"bo":false,"spl":1.0,"ps":9.166666666666666,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Assassin":{"n":"Bandit","id":"Assassin","hp":[750,825,907,997,1095,1200,1320,1447,1590,1747,1920],"dmg":[160,176,193,212,233,256,281,308,339,372,409],"hs":1.0,"lt":0.6,"sp":1.5,"rng":0.75,"sight":6.0,"r":0.6,"m":3,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":3.5,"dmax":6.0,"ddash":320,"drad":0.0,"dpush":0.0,"dcool":0.8,"dimm":0.1,"dtime":0.0,"dland":0.0,"jspd":8.333333333333334,"crange":0.0,"cmult":0.0,"dspec":0},"Recruit":{"n":"Royal Recruits","id":"Recruit","hp":[208,228,251,276,303,332,366,401,440,484,532,584,642,705,773,850,936,1029,1133],"dmg":[52,57,62,69,75,83,91,100,110,121,133,146,160,176,193,212,234,257,283],"hs":1.3,"lt":0.8,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.5,"m":5,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"DarkWitch":{"n":"Night Witch","id":"DarkWitch","hp":[750,825,907,997,1095,1200,1320,1447,1590,1747,1920],"dmg":[260,286,314,345,379,416,457,501,551,605,665],"hs":1.3,"lt":0.55,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.5,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":"Bat","dsc":1,"dd":null,"ddr":0.0,"sc":"Bat","sn":2,"sp_t":5.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Bat":{"n":"Bat","id":"Bat","hp":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"dmg":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"hs":1.3,"lt":0.7,"sp":2.0,"rng":1.2,"sight":5.5,"r":0.5,"m":1,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Ghost":{"n":"Royal Ghost","id":"Ghost","hp":[1000,1100,1210,1330,1460,1600,1760,1930,2120,2330,2560],"dmg":[216,237,261,287,315,345,380,416,457,503,552],"hs":1.8,"lt":1.2,"sp":1.5,"rng":1.2,"sight":5.5,"r":0.6,"m":3,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Ram":{"n":"Hog Rider","id":"Ram","hp":[1461,1607,1767,1943,2133,2337,2571,2819,3097,3404,3740],"dmg":[220,242,266,292,321,352,387,424,466,512,563],"hs":1.8,"lt":1.2,"sp":1.0,"rng":0.8,"sight":7.5,"r":0.6,"m":4,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"RamRider","sn":1,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":3.0,"cmult":2.0,"dspec":440},"RamRider":{"n":"Rider","id":"RamRider","hp":[490,539,592,651,715,784,862,945,1038,1141,1254],"dmg":[86,94,104,114,125,137,151,165,182,200,220],"hs":1.1,"lt":0.7,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.6,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MiniZapMachine":{"n":"Zappies","id":"MiniZapMachine","hp":[250,275,302,332,365,400,440,482,530,582,640,702,772,847,930,1022,1125],"dmg":[55,60,66,73,80,88,96,106,116,128,140,154,169,186,204,224,247],"hs":2.1,"lt":1.0,"sp":1.0,"rng":4.5,"sight":5.0,"r":0.6,"m":4,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RascalBoy":{"n":"Rascal Boy","id":"RascalBoy","hp":[758,833,917,1008,1106,1212,1334,1462,1606,1766,1940,2129,2342,2569,2819,3100,3411,3752,4131],"dmg":[52,57,62,69,75,83,91,100,110,121,133,146,160,176,193,212,234,257,283],"hs":1.5,"lt":1.1,"sp":1.0,"rng":0.8,"sight":5.5,"r":0.75,"m":10,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RascalGirl":{"n":"Rascal Girl","id":"RascalGirl","hp":[102,112,123,135,148,163,179,196,216,237,261,286,315,345,379,417,459,504,555],"dmg":[52,57,62,69,75,83,91,100,110,121,133,146,160,176,193,212,234,257,283],"hs":1.0,"lt":0.5,"sp":1.0,"rng":5.0,"sight":5.5,"r":0.5,"m":2,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":13.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MovingCannon":{"n":"Cannon Cart","id":"MovingCannon","hp":[558,613,675,742,814,892,982,1076,1182,1300,1428,1567,1724,1891],"dmg":[133,146,160,176,194,212,234,256,281,309,340,373,410,450],"hs":1.0,"lt":0.4,"sp":1.0,"rng":5.5,"sight":6.0,"r":0.6,"m":3,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":"BrokenCannon","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BrokenCannon":{"n":"Cannon Cart","id":"BrokenCannon","hp":[513,564,620,682,748,820,902,990,1087,1195,1313,1441,1585,1739],"dmg":[133,146,160,176,194,212,234,256,281,309,340,373,410,450],"hs":0.9,"lt":0.4,"sp":0.0,"rng":5.5,"sight":5.5,"r":0.6,"m":3,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":30.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MegaKnight":{"n":"Mega Knight","id":"MegaKnight","hp":[3300,3630,3993,4389,4818,5280,5808,6369,6996,7689,8448],"dmg":[222,244,268,295,324,355,390,428,470,517,568],"hs":1.7,"lt":1.2,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.3,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":1,"sp_t":0.0,"bld":false,"dmin":3.5,"dmax":5.0,"ddash":444,"drad":2.2,"dpush":1.0,"dcool":0.9,"dimm":0.0,"dtime":0.8,"dland":0.3,"jspd":4.166666666666667,"crange":0.0,"cmult":0.0,"dspec":0},"SkeletonBalloon":{"n":"Balloon","id":"SkeletonBalloon","hp":[208,228,251,276,303,332,366,401,440,484,532,584,642,705,773,850,936,1029,1133],"dmg":[0],"hs":0.3,"lt":0.2,"sp":1.5,"rng":0.35,"sight":7.7,"r":0.5,"m":7,"air":false,"gnd":true,"fly":true,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":"SkeletonContainer","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SkeletonContainer":{"n":"SkeletonContainer","id":"SkeletonContainer","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.5,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":0.6,"life":0.0,"jump":false,"rar":"Common","ds":"Skeleton","dsc":7,"dd":[52],"ddr":2.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"DartBarrell":{"n":"Blowdart Goblin","id":"DartBarrell","hp":[290,319,350,385,423,464,510,559,614,675,742,814,896,983,1078,1186,1305],"dmg":[81,89,98,107,118,129,142,156,171,188,207,227,250,274,301,331,364],"hs":1.1,"lt":0.6,"sp":1.5,"rng":6.0,"sight":6.0,"r":0.5,"m":3,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":13.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Wallbreaker":{"n":"Bomber","id":"Wallbreaker","hp":[207,227,250,275,302,331,364,399,438,482,529,581,639,701],"dmg":[245,269,296,325,357,392,431,472,519,570,627,688,757,830],"hs":1.2,"lt":1.0,"sp":2.0,"rng":0.5,"sight":7.0,"r":0.4,"m":4,"air":false,"gnd":true,"fly":false,"bo":true,"spl":1.5,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"RoyalHog":{"n":"Royal Hogs","id":"RoyalHog","hp":[395,434,477,525,576,632,695,762,837,920,1011,1109,1220,1339,1469,1615,1777],"dmg":[35,38,42,46,51,56,61,67,74,81,89,98,108,118,130,143,157],"hs":1.2,"lt":0.8,"sp":2.0,"rng":0.75,"sight":9.5,"r":0.6,"m":2,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinGiant":{"n":"Giant","id":"GoblinGiant","hp":[2085,2293,2522,2773,3044,3336,3669,4024,4420,4858,5337,5858,6442,7068],"dmg":[110,121,133,146,160,176,193,212,233,256,281,309,339,372],"hs":1.5,"lt":0.7,"sp":1.0,"rng":1.2,"sight":7.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"SpearGoblinGiant","sn":2,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SpearGoblinGiant":{"n":"Spear Goblin","id":"SpearGoblinGiant","hp":[52,57,62,69,75,83,91,100,110,121,133,146,160,176,193,212,234,257,283],"dmg":[32,35,38,42,46,51,56,61,67,74,81,89,98,108,119,130,144,158,174],"hs":1.5,"lt":1.0,"sp":2.0,"rng":5.5,"sight":5.5,"r":0.5,"m":1,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":"SpearGoblin","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Fisherman":{"n":"Knight","id":"Fisherman","hp":[720,792,871,957,1051,1152,1267,1389,1526,1677,1843],"dmg":[160,176,193,212,233,256,281,308,339,372,409],"hs":1.3,"lt":1.2,"sp":1.0,"rng":1.2,"sight":7.5,"r":0.5,"m":10,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"EliteArcher":{"n":"Archer","id":"EliteArcher","hp":[440,484,532,585,642,704,774,849,932,1025,1126],"dmg":[111,122,134,147,162,177,195,214,235,258,284],"hs":1.1,"lt":0.6,"sp":1.0,"rng":7.0,"sight":7.5,"r":0.6,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.25,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElectroDragon":{"n":"Electro Dragon","id":"ElectroDragon","hp":[594,653,718,790,867,950,1045,1146,1259,1384,1520,1669,1835,2013],"dmg":[120,132,145,159,175,192,211,231,254,279,307,337,370,406],"hs":2.1,"lt":1.4,"sp":1.0,"rng":3.5,"sight":5.5,"r":0.6,"m":7,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":33.333333333333336,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Firecracker":{"n":"Firecracker","id":"Firecracker","hp":[119,130,143,158,173,190,209,229,252,277,304,334,367,403,442,486,535,589,648],"dmg":[0],"hs":3.0,"lt":2.35,"sp":1.5,"rng":6.0,"sight":8.5,"r":0.5,"m":6,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"MightyMiner":{"n":"Knight","id":"MightyMiner","hp":[2250,2475,2722,2992,3285,3600,3960,4342,4770],"dmg":[40,44,48,53,58,64,70,77,84],"hs":0.4,"lt":0.7,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.5,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperWitch":{"n":"Witch","id":"SuperWitch","hp":[880,968,1064,1170,1284,1408,1548,1698,1865,2050,2252],"dmg":[110,121,133,146,160,176,193,212,233,256,281],"hs":1.1,"lt":0.7,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.5,"m":8,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"Skeleton","sn":4,"sp_t":5.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElixirGolem1":{"n":"Elixir Golem","id":"ElixirGolem1","hp":[740,814,895,984,1080,1184,1302,1428,1568,1724,1894,2079,2286,2508,2752,3026,3330],"dmg":[120,132,145,159,175,192,211,231,254,279,307,337,370,406,446,490,540],"hs":1.1,"lt":0.3,"sp":0.75,"rng":0.8,"sight":7.5,"r":0.6,"m":15,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":"ElixirGolem2","dsc":2,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElixirGolem2":{"n":"Elixir Golemite","id":"ElixirGolem2","hp":[360,396,435,478,525,576,633,694,763,838,921,1011,1112,1220,1339,1472,1620],"dmg":[60,66,72,79,87,96,105,115,127,139,153,168,185,203,223,245,270],"hs":1.1,"lt":0.3,"sp":1.0,"rng":0.8,"sight":7.5,"r":0.5,"m":10,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":"ElixirGolem4","dsc":2,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElixirGolem4":{"n":"Elixir Blob","id":"ElixirGolem4","hp":[170,187,205,226,248,272,299,328,360,396,435,477,525,576,632,695,765],"dmg":[30,33,36,39,43,48,52,57,63,69,76,84,92,101,111,122,135],"hs":1.1,"lt":0.3,"sp":1.5,"rng":0.8,"sight":7.5,"r":0.4,"m":5,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BattleHealer":{"n":"Knight","id":"BattleHealer","hp":[810,891,980,1077,1182,1296,1425,1563,1717,1887,2073,2276,2502,2745,3013,3312,3645],"dmg":[70,77,84,93,102,112,123,135,148,163,179,196,216,237,260,286,315],"hs":1.5,"lt":1.2,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.5,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SkeletonKing":{"n":"Knight","id":"SkeletonKing","hp":[2300,2530,2783,3059,3358,3680,4048,4439,4876],"dmg":[205,225,248,272,299,328,360,395,434],"hs":1.6,"lt":1.3,"sp":1.0,"rng":1.2,"sight":5.5,"r":1.0,"m":10,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.3,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperLavaHound":{"n":"Super Lava Hound","id":"SuperLavaHound","hp":[2800,3080,3388,3724,4088,4480,4928,5404,5936,6524,7168],"dmg":[45,49,54,59,65,72,79,86,95,104,115],"hs":1.3,"lt":0.3,"sp":0.75,"rng":3.5,"sight":5.5,"r":0.75,"m":5,"air":true,"gnd":true,"fly":true,"bo":true,"spl":0.0,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":"SuperLavaHound2","dsc":2,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperLavaHound2":{"n":"Lava Hound","id":"SuperLavaHound2","hp":[1500,1650,1815,1995,2190,2400,2640,2895,3180,3495,3840],"dmg":[45,49,54,59,65,72,79,86,95,104,115],"hs":0.9,"lt":0.3,"sp":0.75,"rng":3.5,"sight":5.5,"r":0.75,"m":5,"air":true,"gnd":true,"fly":true,"bo":true,"spl":0.0,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":"LavaPups","dsc":4,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperEliteArcher":{"n":"Archer","id":"SuperEliteArcher","hp":[580,638,701,771,846,928,1020,1119,1229,1351,1484],"dmg":[1,1,1,1,1,1,1,1,2,2,2],"hs":2.0,"lt":0.5,"sp":1.0,"rng":7.0,"sight":7.5,"r":0.6,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.25,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ArcherQueen":{"n":"Archer","id":"ArcherQueen","hp":[1000,1100,1210,1330,1460,1600,1760,1930,2120],"dmg":[225,247,272,299,328,360,396,434,477],"hs":1.2,"lt":0.9,"sp":1.0,"rng":5.0,"sight":5.5,"r":0.5,"m":6,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":13.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperHogRider":{"n":"Hog Rider","id":"SuperHogRider","hp":[1400,1540,1694,1862,2044,2240,2464,2702,2968,3262,3584],"dmg":[265,291,320,352,386,424,466,511,561,617,678],"hs":1.6,"lt":1.0,"sp":2.0,"rng":0.8,"sight":9.5,"r":0.6,"m":4,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"SantaPresent","sn":1,"sp_t":3.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":0.0,"cmult":0.0,"dspec":0},"SantaPresent":{"n":"SantaPresent","id":"SantaPresent","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.5,"m":0,"air":false,"gnd":false,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoldenKnight":{"n":"Knight","id":"GoldenKnight","hp":[1800,1980,2178,2394,2628,2880,3168,3474,3816],"dmg":[160,176,193,212,233,256,281,308,339],"hs":0.9,"lt":0.7,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.8,"m":10,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":310,"drad":0.0,"dpush":2.0,"dcool":0.0,"dimm":0.1,"dtime":0.0,"dland":0.2,"jspd":6.666666666666667,"crange":0.0,"cmult":0.0,"dspec":0},"SuperIceGolemite":{"n":"Golemite","id":"SuperIceGolemite","hp":[3000,3300,3630,3990,4380,4800,5280,5790,6360,6990,7680],"dmg":[100,110,121,133,146,160,176,193,212,233,256],"hs":2.5,"lt":1.5,"sp":0.5,"rng":0.75,"sight":7.0,"r":0.7,"m":6,"air":true,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":[40],"ddr":2.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Monk":{"n":"Monk","id":"Monk","hp":[2000,2200,2420,2660,2920,3200,3520,3860,4240],"dmg":[140,154,169,186,204,224,246,270,296],"hs":0.8,"lt":0.6,"sp":1.0,"rng":1.2,"sight":5.5,"r":0.5,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperArcher":{"n":"Archer","id":"SuperArcher","hp":[580,638,701,771,846,928,1020,1119,1229,1351,1484],"dmg":[0],"hs":2.0,"lt":1.5,"sp":1.0,"rng":5.0,"sight":5.5,"r":0.5,"m":3,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.25,"ps":6.666666666666667,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SkeletonDragon":{"n":"Skeleton Dragons","id":"SkeletonDragon","hp":[220,242,266,292,321,352,387,424,466,512,563,618,679,745,818,899,990,1089,1199],"dmg":[63,69,76,83,91,100,110,121,133,146,161,177,194,213,234,257,283,311,343],"hs":1.9,"lt":1.5,"sp":1.5,"rng":3.5,"sight":5.5,"r":0.9,"m":4,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.8,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperHogRider_Terry":{"n":"Hog Rider","id":"SuperHogRider_Terry","hp":[2300,2530,2783,3059,3358,3680,4048,4439,4876],"dmg":[350,385,423,465,511,560,616,675,742],"hs":1.6,"lt":1.0,"sp":2.0,"rng":0.8,"sight":9.5,"r":0.6,"m":4,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Champion","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":500,"drad":2.2,"dpush":2.0,"dcool":0.0,"dimm":0.1,"dtime":1.0,"dland":0.1,"jspd":2.5,"crange":0.0,"cmult":0.0,"dspec":0},"SuperMiniPekka":{"n":"Mini P.E.K.K.A","id":"SuperMiniPekka","hp":[1300,1430,1573,1729,1898,2080,2288,2509,2756,3029,3328],"dmg":[99999,109998,120998,132998,145998,159998,175998,192998,211997,232997,255997],"hs":1.6,"lt":1.1,"sp":1.5,"rng":0.8,"sight":5.5,"r":0.45,"m":4,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":50.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":"SuperMiniPekkaPancakes","sn":1,"sp_t":3.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SuperMiniPekkaPancakes":{"n":"Bomb","id":"SuperMiniPekkaPancakes","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.45,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"WitchMother":{"n":"Mother Witch","id":"WitchMother","hp":[440,484,532,585,642,704,774,849,932,1025,1126],"dmg":[110,121,133,146,160,176,193,212,233,256,281],"hs":1.0,"lt":0.7,"sp":1.0,"rng":5.5,"sight":5.5,"r":0.5,"m":6,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElectroSpirit":{"n":"Electro Spirit","id":"ElectroSpirit","hp":[90,99,108,119,131,144,158,173,190,209,230,252,278,305,334,368,405,445,490],"dmg":[39,42,47,51,56,62,68,75,82,90,99,109,120,132,145,159,175,193,212],"hs":0.3,"lt":0.1,"sp":2.0,"rng":2.5,"sight":5.5,"r":0.4,"m":1,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":33.333333333333336,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"ElectroGiant":{"n":"Baby Dragon","id":"ElectroGiant","hp":[2410,2651,2916,3205,3518,3856,4241,4651,5109,5615,6169,6772,7446,8169],"dmg":[102,112,123,135,148,163,179,196,216,237,261,286,315,345],"hs":2.1,"lt":0.6,"sp":0.75,"rng":1.2,"sight":7.5,"r":0.75,"m":18,"air":false,"gnd":true,"fly":false,"bo":true,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"PrinceBuff":{"n":"Prince","id":"PrinceBuff","hp":[1440,1584,1742,1915,2102,2304,2534,2779,3052,3355,3686,4046,4449,4881],"dmg":[245,269,296,325,357,392,431,472,519,570,627,688,757,830],"hs":1.4,"lt":0.9,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.6,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":true,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":2.6666666666666665,"crange":3.0,"cmult":2.0,"dspec":490},"Phoenix":{"n":"Phoenix","id":"Phoenix","hp":[870,957,1052,1157,1270,1392,1531,1679,1844,2027,2227],"dmg":[180,198,217,239,262,288,316,347,381,419,460],"hs":1.0,"lt":0.5,"sp":1.0,"rng":1.6,"sight":5.5,"r":0.5,"m":2,"air":true,"gnd":true,"fly":true,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Cannon":{"n":"Cannon","id":"Cannon","hp":[322,354,389,428,470,515,566,621,682,750,824,904,994,1091,1197,1316,1449,1593,1754],"dmg":[83,91,100,110,121,132,146,160,175,193,212,233,256,281,308,339,373,410,452],"hs":0.9,"lt":0.0,"sp":0.0,"rng":5.5,"sight":5.5,"r":0.6,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":30.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinHut":{"n":"Goblin Hut","id":"GoblinHut","hp":[400,440,484,532,584,640,704,772,848,932,1024,1124,1236,1356,1488,1636,1800],"dmg":[0],"hs":10.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":1.0,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":29.0,"jump":false,"rar":"Rare","ds":"SpearGoblin","dsc":1,"dd":null,"ddr":0.0,"sc":"SpearGoblin","sn":3,"sp_t":10.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Mortar":{"n":"Mortar","id":"Mortar","hp":[535,588,647,711,781,856,941,1032,1134,1246,1369,1503,1653,1813,1990,2188,2407,2648,2915],"dmg":[104,114,125,138,151,166,183,200,220,242,266,292,321,352,386,425,468,514,566],"hs":5.0,"lt":4.0,"sp":0.0,"rng":11.5,"sight":11.5,"r":0.6,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":2.0,"ps":5.0,"dt":3.5,"life":30.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"InfernoTower":{"n":"Inferno Tower","id":"InfernoTower","hp":[825,907,998,1097,1204,1320,1452,1592,1749,1922,2112,2318,2549,2796,3069,3374,3712],"dmg":[20,22,24,26,29,32,35,38,42,46,51,56,61,67,74,81,90],"hs":0.4,"lt":1.2,"sp":0.0,"rng":6.0,"sight":6.0,"r":0.6,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":30.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BombTower":{"n":"Bomb Tower","id":"BombTower","hp":[640,704,774,851,934,1024,1126,1235,1356,1491,1638,1798,1977,2169,2380,2617,2880],"dmg":[105,115,127,139,153,168,184,202,222,244,268,295,324,355,390,429,472],"hs":1.6,"lt":1.1,"sp":0.0,"rng":6.0,"sight":6.0,"r":0.6,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":1.5,"ps":8.333333333333334,"dt":1.0,"life":30.0,"jump":false,"rar":"Rare","ds":"BombTowerBomb","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BombTowerBomb":{"n":"Bomb","id":"BombTowerBomb","hp":null,"dmg":[0],"hs":0.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":0.45,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":3.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":[105],"ddr":3.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"BarbarianHut":{"n":"Barbarian Hut","id":"BarbarianHut","hp":[550,605,665,731,803,880,968,1061,1166,1281,1408,1545,1699,1864,2046,2249,2475],"dmg":[0],"hs":10.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":1.0,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":30.0,"jump":false,"rar":"Rare","ds":"Barbarian","dsc":1,"dd":null,"ddr":0.0,"sc":"Barbarian","sn":3,"sp_t":14.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Tesla":{"n":"Tesla","id":"Tesla","hp":[450,495,544,598,657,720,792,868,954,1048,1152,1264,1390,1525,1674,1840,2025,2227,2452],"dmg":[90,99,108,119,131,144,158,173,190,209,230,252,278,305,334,368,405,445,490],"hs":1.1,"lt":0.7,"sp":0.0,"rng":5.5,"sight":5.5,"r":0.5,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":30.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Xbow":{"n":"X-Bow","id":"Xbow","hp":[1000,1100,1210,1330,1460,1600,1760,1930,2120,2330,2560,2810,3090,3390],"dmg":[26,28,31,34,37,41,45,50,55,60,66,73,80,88],"hs":0.3,"lt":0.0,"sp":0.0,"rng":11.5,"sight":11.5,"r":0.6,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":23.333333333333332,"dt":3.5,"life":30.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"Tombstone":{"n":"Tombstone","id":"Tombstone","hp":[250,275,302,332,365,400,440,482,530,582,640,702,772,847,930,1022,1125],"dmg":[0],"hs":10.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":1.0,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":30.0,"jump":false,"rar":"Rare","ds":"Skeleton","dsc":4,"dd":null,"ddr":0.0,"sc":"Skeleton","sn":2,"sp_t":3.5,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"FirespiritHut":{"n":"Furnace","id":"FirespiritHut","hp":[400,440,484,532,584,640,704,772,848,932,1024,1124,1236,1356,1488,1636,1800],"dmg":[0],"hs":6.0,"lt":0.0,"sp":0.0,"rng":0.0,"sight":0.0,"r":1.0,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":28.0,"jump":false,"rar":"Rare","ds":"FireSpirits","dsc":1,"dd":null,"ddr":0.0,"sc":"FireSpirits","sn":1,"sp_t":5.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinCage":{"n":"Goblin Cage","id":"GoblinCage","hp":[350,385,423,465,511,560,616,675,742,815,896,983,1081,1186,1302,1431,1575],"dmg":[0],"hs":10.0,"lt":0.0,"sp":0.0,"rng":5.0,"sight":20.0,"r":1.0,"m":0,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":20.0,"jump":false,"rar":"Rare","ds":"GoblinBrawler","dsc":1,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinBrawler":{"n":"Goblin Brawler","id":"GoblinBrawler","hp":[485,533,586,645,708,776,853,936,1028,1130,1241,1362,1498,1644,1804,1983,2182],"dmg":[159,174,192,211,232,254,279,306,337,370,407,446,491,539,591,650,715],"hs":1.1,"lt":0.9,"sp":1.5,"rng":0.8,"sight":5.5,"r":0.5,"m":2,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Rare","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinPartyHut":{"n":"Goblin Hut","id":"GoblinPartyHut","hp":[704,774,851,936,1027,1126,1239,1358,1492,1640,1802],"dmg":[109,119,131,144,159,174,191,210,231,253,279],"hs":0.7,"lt":0.35,"sp":0.0,"rng":11.0,"sight":11.0,"r":1.0,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":13.333333333333334,"dt":3.5,"life":20.0,"jump":false,"rar":"Legendary","ds":"SpearGoblinParty","dsc":3,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"SpearGoblinParty":{"n":"Spear Goblin","id":"SpearGoblinParty","hp":[110,121,133,146,160,176,193,212,233,256,281],"dmg":[67,73,81,89,97,107,117,129,142,156,171],"hs":1.7,"lt":1.2,"sp":2.0,"rng":5.0,"sight":5.5,"r":0.5,"m":1,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":8.333333333333334,"dt":1.0,"life":0.0,"jump":false,"rar":"Legendary","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"GoblinDrillDig":{"n":"Knight","id":"GoblinDrillDig","hp":[1000,1100,1210,1330,1460,1600,1760,1930,2120,2330,2560,2810,3090,3390],"dmg":[0],"hs":1.2,"lt":0.7,"sp":1.0,"rng":1.3,"sight":5.5,"r":0.001,"m":6,"air":false,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":0,"dt":1.0,"life":0.0,"jump":false,"rar":"Epic","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":false,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"KingTower":{"n":"Wizard","id":"KingTower","hp":[2400,2640,2904,3192,3504,3840,4224,4632,5088,5592,6144,6744,7416,8136,8928,9816,10800,11880,13080],"dmg":[50,55,60,66,73,80,88,96,106,116,128,140,154,169,186,204,225,247,272],"hs":1.0,"lt":0.5,"sp":0.0,"rng":7.0,"sight":7.0,"r":1.4,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":16.666666666666668,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0},"PrincessTower":{"n":"Archer Tower","id":"PrincessTower","hp":[1400,1540,1694,1862,2044,2240,2464,2702,2968,3262,3584,3934,4326,4746,5208,5726,6300,6930,7630],"dmg":[50,55,60,66,73,80,88,96,106,116,128,140,154,169,186,204,225,247,272],"hs":0.8,"lt":0.0,"sp":0.0,"rng":7.5,"sight":7.5,"r":1.0,"m":0,"air":true,"gnd":true,"fly":false,"bo":false,"spl":0.0,"ps":10.0,"dt":1.0,"life":0.0,"jump":false,"rar":"Common","ds":null,"dsc":0,"dd":null,"ddr":0.0,"sc":null,"sn":0,"sp_t":0.0,"bld":true,"dmin":0.0,"dmax":0.0,"ddash":0,"drad":0.0,"dpush":0.0,"dcool":0.0,"dimm":0.0,"dtime":0.0,"dland":0.0,"jspd":0.0,"crange":0.0,"cmult":0.0,"dspec":0}},"cards":[{"k":"archer-queen","n":"Archer Queen","e":5,"rar":"Champion","u":"ArcherQueen","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"archers","n":"Archers","e":3,"rar":"Common","u":"Archer","c":2,"u2":null,"c2":0,"type":"troop"},{"k":"baby-dragon","n":"Baby Dragon","e":4,"rar":"Epic","u":"BabyDragon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"balloon","n":"Balloon","e":5,"rar":"Epic","u":"Balloon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"bandit","n":"Bandit","e":3,"rar":"Legendary","u":"Assassin","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"barbarian-hut","n":"Barbarian Hut","e":6,"rar":"Rare","u":"BarbarianHut","c":1,"u2":null,"c2":0,"type":"building"},{"k":"barbarians","n":"Barbarians","e":5,"rar":"Common","u":"Barbarian","c":5,"u2":null,"c2":0,"type":"troop"},{"k":"bats","n":"Bats","e":2,"rar":"Common","u":"Bat","c":5,"u2":null,"c2":0,"type":"troop"},{"k":"battle-healer","n":"Battle Healer","e":4,"rar":"Rare","u":"BattleHealer","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"battle-ram","n":"Battle Ram","e":4,"rar":"Rare","u":"BattleRam","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"bomb-tower","n":"Bomb Tower","e":4,"rar":"Rare","u":"BombTower","c":1,"u2":null,"c2":0,"type":"building"},{"k":"bomber","n":"Bomber","e":2,"rar":"Common","u":"Bomber","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"bowler","n":"Bowler","e":5,"rar":"Epic","u":"Bowler","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"cannon","n":"Cannon","e":3,"rar":"Common","u":"Cannon","c":1,"u2":null,"c2":0,"type":"building"},{"k":"cannon-cart","n":"Cannon Cart","e":5,"rar":"Epic","u":"MovingCannon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"dark-prince","n":"Dark Prince","e":4,"rar":"Epic","u":"DarkPrince","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"dart-goblin","n":"Dart Goblin","e":3,"rar":"Rare","u":"BlowdartGoblin","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"electro-dragon","n":"Electro Dragon","e":5,"rar":"Epic","u":"ElectroDragon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"electro-giant","n":"Electro Giant","e":7,"rar":"Epic","u":"ElectroGiant","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"electro-spirit","n":"Electro Spirit","e":1,"rar":"Common","u":"ElectroSpirit","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"electro-wizard","n":"Electro Wizard","e":4,"rar":"Legendary","u":"ElectroWizard","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"elite-barbarians","n":"Elite Barbarians","e":6,"rar":"Common","u":"AngryBarbarian","c":2,"u2":null,"c2":0,"type":"troop"},{"k":"elixir-golem","n":"Elixir Golem","e":3,"rar":"Rare","u":"ElixirGolem1","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"executioner","n":"Executioner","e":5,"rar":"Epic","u":"AxeMan","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"fire-spirit","n":"Fire Spirit","e":1,"rar":"Common","u":"FireSpirits","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"firecracker","n":"Firecracker","e":3,"rar":"Common","u":"Firecracker","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"fisherman","n":"Fisherman","e":3,"rar":"Legendary","u":"Fisherman","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"flying-machine","n":"Flying Machine","e":4,"rar":"Rare","u":"DartBarrell","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"furnace","n":"Furnace","e":4,"rar":"Rare","u":"FirespiritHut","c":1,"u2":null,"c2":0,"type":"building"},{"k":"giant","n":"Giant","e":5,"rar":"Rare","u":"Giant","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"giant-skeleton","n":"Giant Skeleton","e":6,"rar":"Epic","u":"GiantSkeleton","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"goblin-cage","n":"Goblin Cage","e":4,"rar":"Rare","u":"GoblinCage","c":1,"u2":null,"c2":0,"type":"building"},{"k":"goblin-drill","n":"Goblin Drill","e":4,"rar":"Epic","u":"GoblinDrillDig","c":1,"u2":null,"c2":0,"type":"building"},{"k":"goblin-gang","n":"Goblin Gang","e":3,"rar":"Common","u":"Goblin","c":3,"u2":"SpearGoblin","c2":3,"type":"troop"},{"k":"goblin-giant","n":"Goblin Giant","e":6,"rar":"Epic","u":"GoblinGiant","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"goblin-hut","n":"Goblin Hut","e":5,"rar":"Rare","u":"GoblinHut","c":1,"u2":null,"c2":0,"type":"building"},{"k":"goblins","n":"Goblins","e":2,"rar":"Common","u":"Goblin","c":4,"u2":null,"c2":0,"type":"troop"},{"k":"golden-knight","n":"Golden Knight","e":4,"rar":"Champion","u":"GoldenKnight","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"golem","n":"Golem","e":8,"rar":"Epic","u":"Golem","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"guards","n":"Guards","e":3,"rar":"Epic","u":"SkeletonWarrior","c":3,"u2":null,"c2":0,"type":"troop"},{"k":"hog-rider","n":"Hog Rider","e":4,"rar":"Rare","u":"HogRider","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"hunter","n":"Hunter","e":4,"rar":"Epic","u":"Hunter","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"ice-golem","n":"Ice Golem","e":2,"rar":"Rare","u":"IceGolemite","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"ice-spirit","n":"Ice Spirit","e":1,"rar":"Common","u":"IceSpirits","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"ice-wizard","n":"Ice Wizard","e":3,"rar":"Legendary","u":"IceWizard","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"inferno-dragon","n":"Inferno Dragon","e":4,"rar":"Legendary","u":"InfernoDragon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"inferno-tower","n":"Inferno Tower","e":5,"rar":"Rare","u":"InfernoTower","c":1,"u2":null,"c2":0,"type":"building"},{"k":"knight","n":"Knight","e":3,"rar":"Common","u":"Knight","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"lava-hound","n":"Lava Hound","e":7,"rar":"Legendary","u":"LavaHound","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"lumberjack","n":"Lumberjack","e":4,"rar":"Legendary","u":"RageBarbarian","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"magic-archer","n":"Magic Archer","e":4,"rar":"Legendary","u":"EliteArcher","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"mega-knight","n":"Mega Knight","e":7,"rar":"Legendary","u":"MegaKnight","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"mega-minion","n":"Mega Minion","e":3,"rar":"Rare","u":"MegaMinion","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"mighty-miner","n":"Mighty Miner","e":4,"rar":"Champion","u":"MightyMiner","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"miner","n":"Miner","e":3,"rar":"Legendary","u":"Miner","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"mini-pekka","n":"Mini P.E.K.K.A","e":4,"rar":"Rare","u":"MiniPekka","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"minion-horde","n":"Minion Horde","e":5,"rar":"Common","u":"Minion","c":6,"u2":null,"c2":0,"type":"troop"},{"k":"minions","n":"Minions","e":3,"rar":"Common","u":"Minion","c":3,"u2":null,"c2":0,"type":"troop"},{"k":"monk","n":"Monk","e":5,"rar":"Champion","u":"Monk","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"mortar","n":"Mortar","e":4,"rar":"Common","u":"Mortar","c":1,"u2":null,"c2":0,"type":"building"},{"k":"mother-witch","n":"Mother Witch","e":4,"rar":"Legendary","u":"WitchMother","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"musketeer","n":"Musketeer","e":4,"rar":"Rare","u":"Musketeer","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"night-witch","n":"Night Witch","e":4,"rar":"Legendary","u":"DarkWitch","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"pekka","n":"P.E.K.K.A","e":7,"rar":"Epic","u":"Pekka","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"phoenix","n":"Phoenix","e":4,"rar":"Legendary","u":"Phoenix","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"prince","n":"Prince","e":5,"rar":"Epic","u":"Prince","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"princess","n":"Princess","e":3,"rar":"Legendary","u":"Princess","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"raging-prince","n":"Raging Prince","e":5,"rar":"Epic","u":"PrinceBuff","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"ram-rider","n":"Ram Rider","e":5,"rar":"Legendary","u":"Ram","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"rascals","n":"Rascals","e":5,"rar":"Common","u":"RascalBoy","c":1,"u2":"RascalGirl","c2":2,"type":"troop"},{"k":"royal-ghost","n":"Royal Ghost","e":3,"rar":"Legendary","u":"Ghost","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"royal-giant","n":"Royal Giant","e":6,"rar":"Common","u":"RoyalGiant","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"royal-hogs","n":"Royal Hogs","e":5,"rar":"Rare","u":"RoyalHog","c":4,"u2":null,"c2":0,"type":"troop"},{"k":"royal-recruits","n":"Royal Recruits","e":7,"rar":"Common","u":"Recruit","c":6,"u2":null,"c2":0,"type":"troop"},{"k":"skeleton-army","n":"Skeleton Army","e":3,"rar":"Epic","u":"Skeleton","c":15,"u2":null,"c2":0,"type":"troop"},{"k":"skeleton-barrel","n":"Skeleton Barrel","e":3,"rar":"Common","u":"SkeletonBalloon","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"skeleton-dragons","n":"Skeleton Dragons","e":4,"rar":"Common","u":"SkeletonDragon","c":2,"u2":null,"c2":0,"type":"troop"},{"k":"skeleton-king","n":"Skeleton King","e":4,"rar":"Champion","u":"SkeletonKing","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"skeletons","n":"Skeletons","e":1,"rar":"Common","u":"Skeleton","c":3,"u2":null,"c2":0,"type":"troop"},{"k":"sparky","n":"Sparky","e":6,"rar":"Legendary","u":"ZapMachine","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"spear-goblins","n":"Spear Goblins","e":2,"rar":"Common","u":"SpearGoblin","c":3,"u2":null,"c2":0,"type":"troop"},{"k":"tesla","n":"Tesla","e":4,"rar":"Common","u":"Tesla","c":1,"u2":null,"c2":0,"type":"building"},{"k":"three-musketeers","n":"Three Musketeers","e":9,"rar":"Rare","u":"ThreeMusketeer","c":3,"u2":null,"c2":0,"type":"troop"},{"k":"tombstone","n":"Tombstone","e":3,"rar":"Rare","u":"Tombstone","c":1,"u2":null,"c2":0,"type":"building"},{"k":"valkyrie","n":"Valkyrie","e":4,"rar":"Rare","u":"Valkyrie","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"wall-breakers","n":"Wall Breakers","e":2,"rar":"Epic","u":"Wallbreaker","c":2,"u2":null,"c2":0,"type":"troop"},{"k":"witch","n":"Witch","e":5,"rar":"Epic","u":"Witch","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"wizard","n":"Wizard","e":5,"rar":"Rare","u":"Wizard","c":1,"u2":null,"c2":0,"type":"troop"},{"k":"x-bow","n":"X-Bow","e":6,"rar":"Epic","u":"Xbow","c":1,"u2":null,"c2":0,"type":"building"},{"k":"zappies","n":"Zappies","e":4,"rar":"Rare","u":"MiniZapMachine","c":3,"u2":null,"c2":0,"type":"troop"}],"start":{"Common":1,"Rare":3,"Epic":6,"Legendary":9,"Champion":11}};
+const W=18,H=32,R0=15,R1=17,BRIDGES=[3.5,14.5],BHALF=1.0,DT=0.05;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let ents=[],projs=[],fx=[],T=0,running=false,nextId=1,over=null,hover=null,acc=0,last=0;
+let team='blue',selCard='hog-rider';
+const K={push:0.5,mass:true,edge:true,dashSpeed:8.3,dashRiver:false,chargeDist:3};
+
+function lvlIdx(rar,lv){return Math.max(0,lv-(DATA.start[rar]||1));}
+function pick(a,i){if(!a||!a.length)return 0;return a[Math.min(i,a.length-1)];}
+function level(){return Math.max(1,Math.min(15,+$('level').value||11));}
+
+function make(uid,tm,x,y,lv,o={}){
+  const u=DATA.units[uid]; if(!u) return null;
+  const i=lvlIdx(u.rar,lv), hp=pick(u.hp,i);
+  const e={id:nextId++,uid,u,team:tm,x,y,hp,max:hp,dmg:pick(u.dmg,i),dd:pick(u.dd,i),lv,
+    deploy:o.noDeploy?0:u.dt,cd:0,inRange:false,target:null,locked:false,tower:o.tower||null,
+    active:o.tower!=='king',spawnT:u.sp_t,trail:[],trailT:0,r:o.tower==='king'?2:o.tower?1.5:u.r,fly:u.fly,
+    m:(u.bld||o.tower)?Infinity:Math.max(u.m,1),jit:((nextId*7919)%100)/100-0.5,
+    dash:null,dashCd:0,immune:0,land:0,walked:0,charging:false};
+  // Dash and charge damage have no per-level table in the files; scale like normal damage.
+  const sc=(u.dmg&&u.dmg[0])?e.dmg/u.dmg[0]:1; e.dashDmg=(u.ddash||0)*sc; e.special=(u.dspec||0)*sc;
+  ents.push(e); return e;
+}
+function towers(){
+  const lv=level();
+  for(const tm of ['blue','red']){
+    const fy=y=>tm==='blue'?y:H-y;
+    make('PrincessTower',tm,3.5,fy(6.5),lv,{tower:'princess',noDeploy:true});
+    make('PrincessTower',tm,14.5,fy(6.5),lv,{tower:'princess',noDeploy:true});
+    make('KingTower',tm,9,fy(3),lv,{tower:'king',noDeploy:true});
+  }
+}
+function onTower(x,y){return ents.some(e=>{if(!e.tower)return false;const h=e.tower==='king'?2:1.5;return Math.abs(e.x-x)<h&&Math.abs(e.y-y)<h;});}
+// Deploy rules: own half; Miner and Goblin Drill anywhere; a pocket on the enemy side of a lane once
+// that lane's enemy princess tower falls (Royal Recruits need both). Pocket depth is approximate.
+function deployOK(k,tm,x,y){
+  if(x<0||x>W||y<0||y>H||onTower(x,y)) return false;
+  if($('freePlace').checked||k==='miner'||k==='goblin-drill') return true;
+  if(tm==='blue'?y<R0:y>R1) return true;
+  const foe=tm==='blue'?'red':'blue';
+  const up=left=>ents.some(e=>e.tower==='princess'&&e.team===foe&&(left?e.x<9:e.x>9));
+  const lDown=!up(true),rDown=!up(false);
+  if(!(tm==='blue'?(y>R1&&y<H-6):(y<R0&&y>6))) return false;
+  if(k==='royal-recruits') return lDown&&rDown;
+  return x<9?lDown:rDown;
+}
+let msgT=0;
+function say(t){$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',2500);}
+function place(cardKey,tm,x,y){
+  const c=DATA.cards.find(c=>c.k===cardKey); if(!c) return;
+  const lv=level();
+  const spawnGroup=(uid,n,rad)=>{
+    for(let k=0;k<n;k++){
+      const a=n===1?0:k/n*Math.PI*2+0.3, d=n===1?0:rad;
+      make(uid,tm,clampX(x+Math.cos(a)*d),clampY(y+Math.sin(a)*d),lv);
+    }
+  };
+  const u=DATA.units[c.u];
+  spawnGroup(c.u,c.c,Math.max(0.5,u.r*1.4*Math.sqrt(c.c)));
+  if(c.u2&&c.c2) spawnGroup(c.u2,c.c2,Math.max(0.9,u.r*2*Math.sqrt(c.c2)));
+}
+const clampX=x=>Math.max(0.4,Math.min(W-0.4,x)), clampY=y=>Math.max(0.4,Math.min(H-0.4,y));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const gap=(a,b)=>dist(a,b)-(K.edge?a.r+b.r:0);
+const isBld=e=>!!(e.tower||e.u.bld);
+function canHit(a,b){
+  if(b.team===a.team||b.hp<=0) return false;
+  if(b.fly?!a.u.air:!a.u.gnd) return false;
+  if(a.u.bo&&!isBld(b)) return false;
+  return true;
+}
+function side(y){return y<R0?'b':y>R1?'t':'r';}
+function waypoint(a,tx,ty){
+  if(a.fly||a.u.jump) return [tx,ty];
+  const sa=side(a.y), st=side(ty);
+  if(sa===st&&sa!=='r') return [tx,ty];
+  let bx=BRIDGES[0],best=1e9;
+  for(const b of BRIDGES){const c=Math.abs(a.x-b)+Math.abs(b-tx);if(c<best){best=c;bx=b;}}
+  if(sa==='r') return [bx,st==='b'?R0-0.6:R1+0.6];
+  if(Math.abs(a.x-bx)>BHALF-0.25) return [bx+a.jit*0.6,sa==='b'?R0-0.4:R1+0.4];
+  return [bx+a.jit*0.6,sa==='b'?R1+0.6:R0-0.6];
+}
+function hit(src,tgt,dmg,cx,cy,splash,air,gnd){
+  if(splash>0){
+    for(const e of ents){
+      if(e.team===src.team||e.hp<=0) continue;
+      if(e.fly?!air:!gnd) continue;
+      if(Math.hypot(e.x-cx,e.y-cy)<=splash+e.r&&!isImmune(e)) e.hp-=dmg;
+    }
+    fx.push({x:cx,y:cy,r:splash,t:0.25,team:src.team});
+  } else if(tgt&&tgt.hp>0&&!isImmune(tgt)) tgt.hp-=dmg;
+}
+const isImmune=e=>e.immune>0||(e.dash&&e.u.dimm>0);
+function fire(a,t){
+  if(a.dmg<=0) return;
+  const dmg=a.charging&&a.special?a.special:a.dmg;
+  if(a.charging) fx.push({x:t.x,y:t.y,r:0.9,t:0.3,team:a.team});
+  a.walked=0; a.charging=false;
+  if(a.u.ps>0&&a.u.rng>1.5){
+    projs.push({x:a.x,y:a.y,t,spd:a.u.ps,dmg,spl:a.u.spl,team:a.team,air:a.u.air,gnd:a.u.gnd,src:a,lx:t.x,ly:t.y});
+  } else {
+    const selfCentered=a.u.spl>0&&a.u.rng<2;
+    hit(a,t,dmg,selfCentered?a.x:t.x,selfCentered?a.y:t.y,a.u.spl,a.u.air,a.u.gnd);
+    fx.push({line:true,x:a.x,y:a.y,x2:t.x,y2:t.y,t:0.12,team:a.team});
+  }
+}
+function think(a){
+  if(a.tower&&!a.active) return;
+  if(a.deploy>0){a.deploy-=DT;return;}
+  if(a.u.life>0&&!a.tower) a.hp-=a.max/a.u.life*DT;
+  if(a.u.sc&&a.u.sn&&a.u.sp_t>0){
+    a.spawnT-=DT;
+    if(a.spawnT<=0){a.spawnT=a.u.sp_t;
+      for(let k=0;k<a.u.sn;k++){const an=k/a.u.sn*6.283;make(a.u.sc,a.team,clampX(a.x+Math.cos(an)*0.9),clampY(a.y+Math.sin(an)*0.9),a.lv);}
+    }
+  }
+  if(a.target&&a.target.hp<=0){a.target=null;a.locked=false;a.inRange=false;}
+  if(!a.locked){
+    let best=null,bd=1e9;
+    const sight=a.tower?a.u.rng:a.u.sight;
+    for(const b of ents){ if(!canHit(a,b)) continue; const d=gap(a,b); if(d<=sight&&d<bd){bd=d;best=b;} }
+    if(!best&&!a.tower){
+      for(const b of ents){ if(!b.tower||!canHit(a,b)) continue; const d=dist(a,b); if(d<bd){bd=d;best=b;} }
+    }
+    a.target=best;
+  }
+  if(a.immune>0) a.immune-=DT;
+  if(a.dash){dashStep(a);return;}
+  if(a.land>0){a.land-=DT;return;}
+  a.dashCd=Math.max(0,a.dashCd-DT);
+  const t=a.target;
+  if(!t){a.inRange=false;return;}
+  if(a.u.dmax>0&&a.dashCd<=0&&canDash(a,t)){
+    a.dash={t,x0:a.x,y0:a.y,el:0};a.locked=true;a.inRange=false;a.walked=0;a.charging=false;return;
+  }
+  const g=gap(a,t);
+  if(g<=a.u.rng){
+    a.locked=true;
+    if(!a.inRange){a.inRange=true;a.cd=Math.max(a.cd,a.u.lt);}
+    a.cd-=DT;
+    if(a.cd<=0){fire(a,t);a.cd+=a.u.hs||1;}
+    return;
+  }
+  a.inRange=false; a.cd=Math.max(0,a.cd-DT);
+  if(a.tower){a.target=null;a.locked=false;return;}
+  if(a.locked&&!isBld(t)&&g>a.u.sight){a.locked=false;}
+  if(a.u.sp<=0) return;
+  const [wx,wy]=waypoint(a,t.x,t.y);
+  const spd=a.u.sp*(a.charging?(a.u.cmult||1):1);
+  const dx=wx-a.x,dy=wy-a.y,d=Math.hypot(dx,dy)||1,s=Math.min(d,spd*DT);
+  a.x+=dx/d*s; a.y+=dy/d*s;
+  if(a.u.crange>0&&!a.charging){a.walked+=s;if(a.walked>=K.chargeDist)a.charging=true;}
+}
+// Dashes (Bandit) and leaps (Mega Knight).
+function canDash(a,t){
+  if(t.fly||t.hp<=0) return false;
+  const g=gap(a,t); if(g<a.u.dmin||g>a.u.dmax) return false;
+  if(!(a.u.dtime>0)&&!K.dashRiver&&side(a.y)!==side(t.y)) return false;
+  return true;
+}
+function dashStep(a){
+  const u=a.u,d=a.dash,t=d.t;
+  if(u.dtime>0){
+    d.el+=DT; const f=Math.min(1,d.el/u.dtime);
+    if(t.hp>0){d.lx=t.x;d.ly=t.y;}
+    const tx=d.lx??t.x,ty=d.ly??t.y;
+    a.x=d.x0+(tx-d.x0)*f; a.y=d.y0+(ty-d.y0)*f;
+    if(f>=1){
+      a.dash=null;
+      for(const e of ents){
+        if(e.team===a.team||e.hp<=0||e.fly) continue;
+        const dd=Math.hypot(e.x-a.x,e.y-a.y);
+        if(dd<=u.drad+e.r){ if(!isImmune(e)) e.hp-=a.dashDmg;
+          if(u.dpush&&e.m!==Infinity){const ux=dd>1e-6?(e.x-a.x)/dd:0,uy=dd>1e-6?(e.y-a.y)/dd:1;e.x=clampX(e.x+ux*u.dpush);e.y=clampY(e.y+uy*u.dpush);e.walked=0;e.charging=false;} }
+      }
+      fx.push({x:a.x,y:a.y,r:u.drad,t:0.35,team:a.team});
+      a.land=u.dland; a.dashCd=u.dcool; a.cd=u.hs;
+    }
+    return;
+  }
+  if(t.hp<=0){a.dash=null;a.dashCd=u.dcool;return;}
+  const dx=t.x-a.x,dy=t.y-a.y,dist=Math.hypot(dx,dy)||1,reach=a.r+t.r+u.rng*0.5;
+  const step=Math.min(K.dashSpeed*DT,Math.max(0,dist-reach));
+  a.x+=dx/dist*step; a.y+=dy/dist*step;
+  if(dist-step<=reach+1e-6){
+    a.dash=null; if(!isImmune(t)) t.hp-=a.dashDmg;
+    fx.push({line:true,x:a.x,y:a.y,x2:t.x,y2:t.y,t:0.2,team:a.team});
+    a.immune=u.dimm; a.dashCd=u.dcool; a.inRange=true; a.cd=u.hs;
+  }
+}
+function collide(){
+  for(let pass=0;pass<2;pass++){
+    for(let i=0;i<ents.length;i++){
+      const a=ents[i];
+      for(let j=i+1;j<ents.length;j++){
+        const b=ents[j];
+        if(a.fly!==b.fly) continue;
+        if(a.m===Infinity&&b.m===Infinity) continue;
+        if(a.dash||b.dash) continue;
+        let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+        const ov=a.r+b.r-d; if(ov<=0) continue;
+        if(d<1e-4){dx=a.jit-b.jit||0.01;dy=0.01;d=Math.hypot(dx,dy);}
+        const nx=dx/d,ny=dy/d,mv=ov*K.push;
+        let fa,fb;
+        if(a.m===Infinity){fa=0;fb=1;} else if(b.m===Infinity){fa=1;fb=0;}
+        else if(K.mass){fa=b.m/(a.m+b.m);fb=a.m/(a.m+b.m);} else {fa=fb=0.5;}
+        a.x-=nx*mv*fa; a.y-=ny*mv*fa; b.x+=nx*mv*fb; b.y+=ny*mv*fb;
+      }
+    }
+  }
+  for(const e of ents){
+    if(e.m===Infinity) continue;
+    e.x=clampX(e.x); e.y=clampY(e.y);
+    if(!e.fly&&!e.u.jump&&e.y>R0&&e.y<R1){
+      const onB=BRIDGES.some(b=>Math.abs(e.x-b)<=BHALF);
+      if(!onB){ const nb=BRIDGES.reduce((p,b)=>Math.abs(e.x-b)<Math.abs(e.x-p)?b:p);
+        if(Math.abs(e.x-nb)<BHALF+e.r) e.x=nb+Math.sign(e.x-nb)*BHALF; else e.y=e.y<16?R0:R1; }
+    }
+  }
+}
+function tick(){
+  if(over) return;
+  for(const e of ents.slice()) think(e);
+  for(const p of projs){
+    const tx=p.t.hp>0?p.t.x:p.lx,ty=p.t.hp>0?p.t.y:p.ly; p.lx=tx;p.ly=ty;
+    const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),s=p.spd*DT;
+    if(d<=s){p.done=true;hit(p.src,p.t,p.dmg,tx,ty,p.spl,p.air,p.gnd);} else {p.x+=dx/d*s;p.y+=dy/d*s;}
+  }
+  projs=projs.filter(p=>!p.done);
+  collide();
+  for(const e of ents){
+    if(e.hp<=0&&!e.dead){
+      e.dead=true;
+      if(e.dd&&e.u.ddr) hit(e,null,e.dd,e.x,e.y,e.u.ddr,true,true);
+      if(e.u.ds&&e.u.dsc){for(let k=0;k<e.u.dsc;k++){const an=k/e.u.dsc*6.283+0.8;make(e.u.ds,e.team,clampX(e.x+Math.cos(an)*0.6),clampY(e.y+Math.sin(an)*0.6),e.lv);}}
+      if(e.tower){
+        const king=ents.find(k=>k.tower==='king'&&k.team===e.team);
+        if(e.tower==='king'){over=e.team==='blue'?'Red wins':'Blue wins';}
+        else if(king) king.active=true;
+      }
+    }
+    if(e.tower==='king'&&e.hp<e.max) e.active=true;
+  }
+  ents=ents.filter(e=>!e.dead);
+  for(const e of ents){ if(e.m===Infinity) continue; e.trailT-=DT; if(e.trailT<=0){e.trailT=0.15;e.trail.push(e.x,e.y);if(e.trail.length>400)e.trail.splice(0,2);} }
+  for(const f of fx) f.t-=DT; fx=fx.filter(f=>f.t>0);
+  T+=DT;
+}
+// ---------- render ----------
+let S=20,cw=360,ch=640;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+let C={};
+function readColors(){for(const k of ['field','grid','river','bridge','blue','red','ink','panel','tower-ink','muted','sel'])C[k]=css('--'+k);}
+function resize(){
+  const box=$('box'), maxW=box.clientWidth, maxH=Math.max(420,window.innerHeight-170);
+  S=Math.max(10,Math.min(maxW/W,maxH/H)); cw=S*W; ch=S*H;
+  const dpr=window.devicePixelRatio||1;
+  cv.style.width=cw+'px'; cv.style.height=ch+'px'; cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); draw();
+}
+const sx=x=>x*S, sy=y=>(H-y)*S;
+function teamC(t){return t==='blue'?C.blue:C.red;}
+function draw(){
+  ctx.fillStyle=C.field; ctx.fillRect(0,0,cw,ch);
+  ctx.strokeStyle=C.grid; ctx.lineWidth=1; ctx.beginPath();
+  for(let x=1;x<W;x++){ctx.moveTo(sx(x)+.5,0);ctx.lineTo(sx(x)+.5,ch);}
+  for(let y=1;y<H;y++){ctx.moveTo(0,sy(y)+.5);ctx.lineTo(cw,sy(y)+.5);}
+  ctx.stroke();
+  ctx.fillStyle=C.river; ctx.fillRect(0,sy(R1),cw,(R1-R0)*S);
+  ctx.fillStyle=C.bridge; for(const b of BRIDGES) ctx.fillRect(sx(b-BHALF),sy(R1)-2,2*BHALF*S,(R1-R0)*S+4);
+  if(!$('freePlace').checked){ ctx.fillStyle='rgba(0,0,0,.16)';
+    for(let tx=0;tx<W;tx++) for(let ty=0;ty<H;ty++){ if(ty>=R0&&ty<R1) continue; if(!deployOK(selCard,team,tx+.5,ty+.5)) ctx.fillRect(sx(tx),sy(ty+1),S,S); } }
+  const showR=$('showRange').checked, showS=$('showSight').checked, showT=$('showTrails').checked;
+  if(showT){ ctx.lineWidth=1.5;
+    for(const e of ents){ if(e.trail.length<4) continue; ctx.strokeStyle=teamC(e.team); ctx.globalAlpha=.45; ctx.beginPath();
+      ctx.moveTo(sx(e.trail[0]),sy(e.trail[1])); for(let i=2;i<e.trail.length;i+=2) ctx.lineTo(sx(e.trail[i]),sy(e.trail[i+1])); ctx.lineTo(sx(e.x),sy(e.y)); ctx.stroke(); }
+    ctx.globalAlpha=1; }
+  for(const e of ents){
+    if(e.tower&&!(hover===e)) continue;
+    if(showS||hover===e){ctx.setLineDash([4,4]);ctx.strokeStyle=teamC(e.team);ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(sx(e.x),sy(e.y),(e.u.sight+(K.edge?e.r:0))*S,0,7);ctx.stroke();ctx.setLineDash([]);}
+    if(showR||hover===e){ctx.strokeStyle=teamC(e.team);ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(sx(e.x),sy(e.y),(e.u.rng+(K.edge?e.r:0))*S,0,7);ctx.stroke();}
+    ctx.globalAlpha=1;
+  }
+  const order=ents.slice().sort((a,b)=>(a.fly-b.fly)||(b.y-a.y));
+  for(const e of order){
+    const x=sx(e.x),y=sy(e.y),half=e.tower?(e.tower==='king'?2:1.5)*S:e.r*S;
+    const col=teamC(e.team);
+    if(e.fly){ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x-half+4,y-half+8,half*2,half*2);}
+    ctx.globalAlpha=e.deploy>0?.4:(e.tower&&!e.active?.75:1);
+    ctx.fillStyle=col; ctx.fillRect(x-half,y-half,half*2,half*2);
+    if(e.fly){ctx.strokeStyle=C.panel;ctx.lineWidth=1.5;ctx.strokeRect(x-half+2,y-half+2,half*2-4,half*2-4);}
+    if(e.tower){ctx.strokeStyle=C['tower-ink'];ctx.lineWidth=2;ctx.strokeRect(x-half,y-half,half*2,half*2);}
+    if(hover===e){ctx.strokeStyle=C.sel;ctx.lineWidth=2.5;ctx.strokeRect(x-half-3,y-half-3,half*2+6,half*2+6);}
+    if(e.dash){ctx.strokeStyle='#FFD34D';ctx.lineWidth=3;ctx.setLineDash([4,3]);ctx.strokeRect(x-half-4,y-half-4,half*2+8,half*2+8);ctx.setLineDash([]);}
+    else if(e.charging){ctx.strokeStyle='#FF9A3D';ctx.lineWidth=2.5;ctx.strokeRect(x-half-3,y-half-3,half*2+6,half*2+6);}
+    ctx.globalAlpha=1;
+    const fs=Math.max(9,Math.min(13,half*0.9));
+    ctx.fillStyle='#fff'; ctx.font=`600 ${fs}px "Barlow Condensed",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    let lab=e.tower?(e.tower==='king'?'King':'Tower'):e.u.n;
+    if(ctx.measureText(lab).width>half*2-2) lab=abbr(lab);
+    if(half*2>=14&&ctx.measureText(lab).width<=half*2+6) ctx.fillText(lab,x,y);
+    const bw=Math.max(16,half*2),f=Math.max(0,e.hp/e.max);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-bw/2,y-half-6,bw,3);
+    ctx.fillStyle=col;ctx.fillRect(x-bw/2,y-half-6,bw*f,3);
+  }
+  for(const p of projs){ctx.fillStyle=teamC(p.team);ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),3,0,7);ctx.fill();}
+  for(const f of fx){
+    ctx.strokeStyle=teamC(f.team); ctx.globalAlpha=Math.min(1,f.t*4);
+    if(f.line){ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx(f.x),sy(f.y));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();}
+    else {ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(f.x),sy(f.y),f.r*S,0,7);ctx.stroke();}
+    ctx.globalAlpha=1;
+  }
+  $('clock').textContent=T.toFixed(1)+' s';
+  $('count').textContent=ents.filter(e=>!e.tower).length;
+  if(over){$('banner').hidden=false;$('bannerText').textContent=over;} else $('banner').hidden=true;
+  inspect();
+}
+function abbr(n){const w=n.replace(/[^A-Za-z0-9 .]/g,'').split(' ');return w.length>1?w.map(s=>s[0]).join('').slice(0,3):n.slice(0,3);}
+let lastInspect='';
+function inspect(){
+  const e=hover&&ents.includes(hover)?hover:null;
+  let h;
+  if(!e) h='<p class="empty">Hover a block to see its stats.</p>';
+  else{
+    const st=e.tower&&!e.active?'Inactive':e.deploy>0?'Deploying':e.dash?(e.u.dtime>0?'Leaping':'Dashing (immune)'):e.land>0?'Landing':e.inRange?'Attacking':e.charging?'Charging':e.u.sp>0?'Moving':'Idle';
+    const tg=e.target?(e.target.tower?(e.target.tower==='king'?'King tower':'Princess tower'):e.target.u.n):'None';
+    const tg2=e.u.bo?'Buildings':[e.u.gnd&&'Ground',e.u.air&&'Air'].filter(Boolean).join(' + ')||'None';
+    const rows=[['Unit',e.u.n+(e.tower?'':' · lv '+e.lv)],['Team',e.team==='blue'?'Blue':'Red'],['State',st],['Target',tg],
+      ['HP',Math.max(0,Math.round(e.hp))+' / '+Math.round(e.max)],['Damage per hit',Math.round(e.dmg)+(e.u.spl?` (splash ${e.u.spl} tiles)`:'')],
+      ['Hit speed',e.u.hs+' s'],['Speed',e.u.sp?e.u.sp.toFixed(2)+' tiles/s':'—'],['Attack range',e.u.rng+' tiles'],['Sight',e.u.sight+' tiles'],
+      ['Collision radius',e.u.r+' tiles'],['Mass',e.m===Infinity?'Immovable':e.u.m],['Targets',tg2],['Flying',e.fly?'Yes':'No']];
+    h='<table>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</table>';
+  }
+  if(h!==lastInspect){$('inspect').innerHTML=h;lastInspect=h;}
+}
+// ---------- loop ----------
+function loop(ts){
+  if(running){ const sp=+$('speed').value; acc+=Math.min(0.1,(ts-last)/1000)*sp; while(acc>=DT){tick();acc-=DT;} }
+  last=ts; draw(); requestAnimationFrame(loop);
+}
+function setRun(r){running=r;$('play').textContent=r?'Pause':'Play';$('runState').innerHTML=`<b>${r?'Running':'Paused'}</b>`;}
+function reset(){ents=[];projs=[];fx=[];T=0;over=null;towers();}
+function clearUnits(){ents=ents.filter(e=>e.tower);projs=[];fx=[];over=null;}
+// ---------- UI ----------
+function renderCards(){
+  const q=$('search').value.toLowerCase();
+  $('cards').innerHTML=DATA.cards.filter(c=>c.n.toLowerCase().includes(q)).map(c=>
+    `<button role="option" data-k="${c.k}" aria-pressed="${c.k===selCard}"><span>${c.n}${c.type==='building'?' (building)':''}</span><span class="el">${c.e??''}</span></button>`).join('')||'<p class="hint" style="padding:8px">No card by that name. Try a shorter search.</p>';
+}
+$('cards').addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;selCard=b.dataset.k;renderCards();});
+$('search').addEventListener('input',renderCards);
+$('tBlue').onclick=()=>{team='blue';$('tBlue').setAttribute('aria-pressed','true');$('tRed').setAttribute('aria-pressed','false');};
+$('tRed').onclick=()=>{team='red';$('tRed').setAttribute('aria-pressed','true');$('tBlue').setAttribute('aria-pressed','false');};
+$('play').onclick=()=>setRun(!running);
+$('step').onclick=()=>{setRun(false);tick();};
+$('clear').onclick=clearUnits;
+$('reset').onclick=()=>{setRun(false);reset();};
+$('push').oninput=e=>{K.push=+e.target.value;$('pushV').textContent=K.push.toFixed(2);};
+$('massSplit').onchange=e=>K.mass=e.target.checked;
+$('edgeRange').onchange=e=>K.edge=e.target.checked;
+$('dashSpeed').oninput=e=>{K.dashSpeed=+e.target.value;$('dashV').textContent=K.dashSpeed.toFixed(1);};
+$('dashRiver').onchange=e=>K.dashRiver=e.target.checked;
+$('chargeDist').oninput=e=>{K.chargeDist=+e.target.value;$('chargeV').textContent=K.chargeDist.toFixed(1);};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'){e.preventDefault();setRun(!running);}});
+function toTile(ev){const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)/S,H-(ev.clientY-r.top)/S];}
+cv.addEventListener('pointerdown',ev=>{
+  const [x,y]=toTile(ev);
+  const near=ents.find(e=>Math.abs(e.x-x)<=Math.max(e.r,.4)&&Math.abs(e.y-y)<=Math.max(e.r,.4)&&ev.pointerType!=='mouse');
+  if(near){hover=near;return;}
+  if(over) return;
+  const px=Math.round(x*2)/2,py=Math.round(y*2)/2;
+  if(!deployOK(selCard,team,px,py)){say((team==='blue'?'Blue':'Red')+' can deploy only on its own side, or in a pocket after taking a tower.');return;}
+  place(selCard,team,px,py);
+});
+cv.addEventListener('pointermove',ev=>{
+  const [x,y]=toTile(ev);let best=null,bd=1e9;
+  for(const e of ents){const half=e.tower?(e.tower==='king'?2:1.5):Math.max(e.r,.4);if(Math.abs(e.x-x)<=half&&Math.abs(e.y-y)<=half){const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;best=e;}}}
+  hover=best;
+});
+cv.addEventListener('pointerleave',()=>{hover=null;});
+document.querySelectorAll('[data-scn]').forEach(b=>b.onclick=()=>{
+  reset(); const lv=level();
+  if(b.dataset.scn==='hog'){make('Giant','blue',3.5,12.5,lv);make('HogRider','red',3.8,23,lv);}
+  if(b.dataset.scn==='golem'){make('Golem','red',3.5,13.5,lv);make('MiniPekka','blue',3.5,9,lv);make('Knight','blue',4.5,8.5,lv);}
+  if(b.dataset.scn==='duel'){make('Knight','blue',9,13,lv);make('Knight','red',9,19,lv);}
+  if(b.dataset.scn==='bandit'){make('Assassin','blue',9,8,lv);make('Knight','red',9,13.5,lv);}
+  if(b.dataset.scn==='leap'){make('MegaKnight','blue',9,8,lv);for(const dx of [-0.7,0,0.7])make('Skeleton','red',9+dx,13,lv);make('Archer','red',9,13.8,lv);}
+  if(b.dataset.scn==='prince'){make('Prince','blue',3.5,10,lv);make('Knight','red',3.5,25,lv);}
+  setRun(true);
+});
+const mq=matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change',()=>{readColors();});
+new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('resize',resize);
+readColors(); renderCards(); reset(); resize();
+document.fonts?.ready.then(draw);
+requestAnimationFrame(t=>{last=t;loop(t);});
+</script>
+</body>
+</html>

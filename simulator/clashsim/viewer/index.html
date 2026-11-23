@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>clashsim replay viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E4E8E2;--panel:#F4F6F2;--ink:#1E252B;--muted:#5A6670;--line:#C6CDC3;
+  --field:#B7C6A0;--grid:#A7B78F;--river:#7FA7BC;--bridge:#A8916A;--blue:#2457C5;--red:#C23B33;--chip:#E3E8DF;--elixir:#B23FBF;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15191C;--panel:#1C2226;--ink:#E3E8EA;--muted:#94A1A9;--line:#2F383E;
+  --field:#2D3B2B;--grid:#364632;--river:#2B4D5F;--bridge:#5D503D;--blue:#6390F2;--red:#E46A60;--chip:#252C31;--elixir:#D46BE0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15191C;--panel:#1C2226;--ink:#E3E8EA;--muted:#94A1A9;--line:#2F383E;
+  --field:#2D3B2B;--grid:#364632;--river:#2B4D5F;--bridge:#5D503D;--blue:#6390F2;--red:#E46A60;--chip:#252C31;--elixir:#D46BE0;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 36px}
+h1{font:700 1.9rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:70ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.stage{display:flex;flex-direction:column;align-items:center;gap:8px}
+canvas{display:block;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.drop{width:100%;min-height:420px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:24px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:14px}
+h2{font:600 1.1rem "Barlow Condensed",sans-serif;margin:0 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select{font:500 .9rem Barlow,sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%}
+.clock{font:600 1.6rem "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.player{border-left:4px solid var(--c);padding-left:10px}
+.player .name{font:600 1.05rem "Barlow Condensed",sans-serif;display:flex;justify-content:space-between}
+.bar{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;background:var(--elixir)}
+.hand{display:flex;gap:4px;flex-wrap:wrap;font-size:.82rem}
+.hand span{background:var(--chip);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.hand .nx{opacity:.6}
+.feed{max-height:220px;overflow:auto;font-size:.85rem;font-variant-numeric:tabular-nums}
+.feed div{padding:2px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.feed .t{color:var(--muted);min-width:46px}
+.muted{color:var(--muted);font-size:.85rem;margin:0}
+label.ck{display:flex;gap:6px;align-items:center;font-size:.9rem}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Replay viewer</h1>
+  <p class="sub">Open a match log written by clashsim’s Recorder (for example logs/demo.json) to watch it back, scrub through it and check what each side held.</p>
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="drop" id="drop"><div><p><b>Drop a match log here</b></p><p class="muted">or choose one with “Open log”. Serving this folder (python -m http.server) also lets you load ?log=../logs/demo.json.</p></div></div>
+      <canvas id="cv" hidden></canvas>
+    </div>
+    <aside>
+      <section>
+        <div class="row"><label><input type="file" id="file" accept=".json,application/json" hidden><button id="open">Open log</button></label>
+          <button id="play" disabled>Play</button>
+          <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+        <div class="clock" id="clock">0:00</div>
+        <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Match time" disabled>
+        <p class="muted" id="result"></p>
+      </section>
+      <section class="player" style="--c:var(--red)"><div class="name"><span>Red (top)</span><span id="crR">0 crowns</span></div>
+        <div class="bar"><i id="elR" style="width:0"></i></div><div class="hand" id="handR"></div></section>
+      <section class="player" style="--c:var(--blue)"><div class="name"><span>Blue (bottom)</span><span id="crB">0 crowns</span></div>
+        <div class="bar"><i id="elB" style="width:0"></i></div><div class="hand" id="handB"></div></section>
+      <section><div class="row"><label class="ck"><input type="checkbox" id="trails" checked> Paths</label><label class="ck"><input type="checkbox" id="labels" checked> Card names on play</label></div></section>
+      <section><h2>Plays</h2><div class="feed" id="feed"><p class="muted">Plays show up here as the match runs.</p></div></section>
+    </aside>
+  </div>
+</div>
+<script>
+const W=18,H=32,R0=15,R1=17,BR=[3.5,14.5],BH=1;
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+let L=null, fi=0, playing=false, acc=0, last=0, S=20, C={}, trails=new Map();
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function colors(){for(const k of ['field','grid','river','bridge','blue','red','ink','panel'])C[k]=css('--'+k);}
+const nice=k=>k.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace('X Bow','X-Bow');
+function load(data){
+  if(!data||!data.frames||!data.names){alert('That file is not a clashsim match log. Logs come from Recorder.save().');return;}
+  L=data; fi=0; trails=new Map(); buildTrails();
+  $('drop').hidden=true; cv.hidden=false; $('play').disabled=false; $('scrub').disabled=false;
+  $('scrub').max=L.frames.length-1;
+  const m=L.meta||{}, w=m.winner?(m.winner==='blue'?'Blue':'Red')+' won':'Draw';
+  $('result').textContent=`${w}, ${m.crowns?m.crowns.blue+'–'+m.crowns.red:''} crowns after ${fmt(m.duration||0)}.`;
+  resize(); render();
+}
+function buildTrails(){
+  L.frames.forEach((f,i)=>{for(const e of f[4]){if(e[8]&2)continue;let tr=trails.get(e[0]);if(!tr){tr=[];trails.set(e[0],tr);}tr.push(i,e[3],e[4]);}});
+}
+const fmt=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');};
+function resize(){
+  const box=$('stage'),maxW=box.clientWidth,maxH=Math.max(420,innerHeight-140);
+  S=Math.max(10,Math.min(maxW/W,maxH/H));const dpr=devicePixelRatio||1;
+  cv.style.width=S*W+'px';cv.style.height=S*H+'px';cv.width=Math.round(S*W*dpr);cv.height=Math.round(S*H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render();
+}
+const sx=x=>x*S, sy=y=>(H-y)*S, tc=t=>t?C.red:C.blue;
+function render(){
+  if(!L) return;
+  const f=L.frames[fi], t=f[0], cw=S*W, ch=S*H;
+  ctx.fillStyle=C.field;ctx.fillRect(0,0,cw,ch);
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let x=1;x<W;x++){ctx.moveTo(sx(x)+.5,0);ctx.lineTo(sx(x)+.5,ch);}for(let y=1;y<H;y++){ctx.moveTo(0,sy(y)+.5);ctx.lineTo(cw,sy(y)+.5);}ctx.stroke();
+  ctx.fillStyle=C.river;ctx.fillRect(0,sy(R1),cw,(R1-R0)*S);ctx.fillStyle=C.bridge;for(const b of BR)ctx.fillRect(sx(b-BH),sy(R1)-2,2*BH*S,(R1-R0)*S+4);
+  if($('trails').checked){ctx.lineWidth=1.5;ctx.globalAlpha=.4;
+    for(const e of f[4]){if(e[8]&2)continue;const tr=trails.get(e[0]);if(!tr)continue;ctx.strokeStyle=tc(e[2]);ctx.beginPath();let st=false;
+      for(let i=0;i<tr.length;i+=3){if(tr[i]>fi)break;if(tr[i]<fi-150)continue;if(!st){ctx.moveTo(sx(tr[i+1]),sy(tr[i+2]));st=true;}else ctx.lineTo(sx(tr[i+1]),sy(tr[i+2]));}ctx.stroke();}
+    ctx.globalAlpha=1;}
+  for(const g of f[6]){ctx.fillStyle=tc(g[4]);ctx.globalAlpha=.55;ctx.fillRect(sx(g[0]-g[2]),sy(g[1]+g[3]),2*g[2]*S,2*g[3]*S);ctx.globalAlpha=1;}
+  const ents=f[4].slice().sort((a,b)=>((a[8]&1)-(b[8]&1))||(b[4]-a[4]));
+  for(const e of ents){
+    const [id,ni,tm,x,y,hp,mx,r,fl]=e, X=sx(x),Y=sy(y),h=r*S,col=tc(tm);
+    if(fl&1){ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(X-h+4,Y-h+8,2*h,2*h);}
+    ctx.globalAlpha=(fl&16)?.4:(fl&64)?.25:(fl&128)?.75:1;
+    ctx.fillStyle=col;ctx.fillRect(X-h,Y-h,2*h,2*h);
+    if(fl&2){ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.strokeRect(X-h,Y-h,2*h,2*h);}
+    else if(fl&8){ctx.strokeStyle=C.panel;ctx.lineWidth=2;ctx.strokeRect(X-h+2,Y-h+2,2*h-4,2*h-4);}
+    if(fl&1){ctx.strokeStyle=C.panel;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.strokeRect(X-h+2,Y-h+2,2*h-4,2*h-4);ctx.setLineDash([]);}
+    if(fl&32){ctx.strokeStyle='#9FE3FF';ctx.lineWidth=3;ctx.strokeRect(X-h-2,Y-h-2,2*h+4,2*h+4);}
+    if(fl&256){ctx.strokeStyle='#FFD34D';ctx.lineWidth=3;ctx.setLineDash([4,3]);ctx.strokeRect(X-h-3,Y-h-3,2*h+6,2*h+6);ctx.setLineDash([]);}
+    if(fl&512){ctx.strokeStyle='#FF9A3D';ctx.lineWidth=2.5;ctx.strokeRect(X-h-2,Y-h-2,2*h+4,2*h+4);}
+    ctx.globalAlpha=1;
+    const fs=Math.max(9,Math.min(13,h*.9));ctx.font=`600 ${fs}px "Barlow Condensed",sans-serif`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    let lab=(fl&2)?((fl&4)?'King':'Tower'):L.names[ni];if(ctx.measureText(lab).width>2*h-2)lab=lab.split(/\s+/).map(s=>s[0]).join('').slice(0,3);
+    if(2*h>=14&&ctx.measureText(lab).width<=2*h+6)ctx.fillText(lab,X,Y);
+    const bw=Math.max(16,2*h);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(X-bw/2,Y-h-6,bw,3);ctx.fillStyle=col;ctx.fillRect(X-bw/2,Y-h-6,bw*Math.max(0,hp/mx),3);
+    if(fl&2){ctx.fillStyle='#fff';ctx.font='600 11px "Barlow Condensed",sans-serif';ctx.fillText(hp,X,Y+h*.55);}
+  }
+  for(const p of f[5]){ctx.fillStyle=tc(p[2]);ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),p[3]?6:3,0,7);ctx.fill();}
+  for(const ev of L.events){
+    if(ev[0]>t)break; const age=t-ev[0];
+    if(ev[1]==='splash'&&age<.35){const p=ev[2];ctx.strokeStyle=p.team==='red'?C.red:C.blue;ctx.globalAlpha=1-age/.35;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r*S,0,7);ctx.stroke();ctx.globalAlpha=1;}
+    if(ev[1]==='play'&&age<1.2&&$('labels').checked){const p=ev[2];ctx.globalAlpha=1-age/1.2;ctx.font='600 13px "Barlow Condensed",sans-serif';const txt=nice(p.card),wd=ctx.measureText(txt).width+10;
+      ctx.fillStyle=C.panel;ctx.fillRect(sx(p.x)-wd/2,sy(p.y)-30,wd,18);ctx.fillStyle=p.team==='red'?C.red:C.blue;ctx.textAlign='center';ctx.fillText(txt,sx(p.x),sy(p.y)-21);ctx.globalAlpha=1;}
+  }
+  panel(f);
+}
+let lastFeed=-1;
+function panel(f){
+  $('clock').textContent=fmt(f[0]);$('scrub').value=fi;
+  $('elB').style.width=f[1][0]*10+'%';$('elR').style.width=f[1][1]*10+'%';
+  $('crB').textContent=f[2][0]+(f[2][0]===1?' crown':' crowns');$('crR').textContent=f[2][1]+(f[2][1]===1?' crown':' crowns');
+  const hand=(arr,nx)=>arr.map(k=>`<span>${nice(k)}</span>`).join('')+`<span class="nx">Next: ${nice(nx)}</span>`;
+  $('handB').innerHTML=hand(f[3][0],f[3][1]);$('handR').innerHTML=hand(f[3][2],f[3][3]);
+  if(lastFeed!==fi){lastFeed=fi;const plays=L.events.filter(e=>e[1]==='play'&&e[0]<=f[0]).slice(-40).reverse();
+    $('feed').innerHTML=plays.length?plays.map(e=>`<div><span class="t">${fmt(e[0])}</span><span style="color:${e[2].team==='red'?'var(--red)':'var(--blue)'}">${e[2].team==='red'?'Red':'Blue'}</span><span>${nice(e[2].card)}</span></div>`).join(''):'<p class="muted">No plays yet at this point.</p>';}
+}
+function loop(ts){
+  if(playing&&L){acc+=Math.min(.1,(ts-last)/1000)*(+$('speed').value);const dt=L.meta.dt||.1;
+    while(acc>=dt){acc-=dt;if(fi<L.frames.length-1)fi++;else{setPlay(false);break;}}render();}
+  last=ts;requestAnimationFrame(loop);
+}
+function setPlay(p){playing=p;$('play').textContent=p?'Pause':'Play';}
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{const fl=e.target.files[0];if(fl)fl.text().then(t=>load(JSON.parse(t))).catch(()=>alert('Could not read that file as JSON.'));};
+$('play').onclick=()=>{if(fi>=L.frames.length-1)fi=0;setPlay(!playing);};
+$('scrub').oninput=e=>{fi=+e.target.value;render();};
+['trails','labels'].forEach(id=>$(id).onchange=render);
+const drop=$('drop');['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();}));
+document.addEventListener('drop',e=>{e.preventDefault();const fl=e.dataTransfer.files[0];if(fl)fl.text().then(t=>load(JSON.parse(t))).catch(()=>alert('Could not read that file as JSON.'));});
+document.addEventListener('keydown',e=>{if(!L)return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!playing);}
+  if(e.code==='ArrowRight'){fi=Math.min(L.frames.length-1,fi+10);render();}if(e.code==='ArrowLeft'){fi=Math.max(0,fi-10);render();}});
+addEventListener('resize',resize);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{colors();render();});
+colors();
+const q=new URLSearchParams(location.search).get('log');if(q)fetch(q).then(r=>r.json()).then(load).catch(()=>{});
+requestAnimationFrame(t=>{last=t;loop(t);});
+</script>
+</body>
+</html>

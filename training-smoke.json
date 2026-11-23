@@ -1,0 +1,28 @@
+{
+  "feature_names": [
+    "bias",
+    "time_fraction",
+    "elixir_fraction",
+    "crown_gap",
+    "tower_hp_gap"
+  ],
+  "weights": [
+    -0.003349097421502138,
+    -2.002435313103014,
+    -0.37283902465505303,
+    0.8838346125204661,
+    22.208498488471676
+  ],
+  "train_seeds": [
+    0,
+    15
+  ],
+  "test_seeds": [
+    16,
+    23
+  ],
+  "train_snapshots": 798,
+  "test_snapshots": 377,
+  "test_brier": 0.2133670898333079,
+  "constant_baseline_brier": 0.27762719990112344
+}
