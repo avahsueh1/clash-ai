@@ -59,7 +59,22 @@ def mirrored_lanes(case):
     return True in flags
 
 
-def replay(case, allow_unsupported=False, *, infer_cycles=True):
+class TimelineGame(Game):
+    """Diagnostic replay only. Keep the first verdict but allow later commands.
+
+    A destroyed king is irreversible. A simulated crown lead can diverge from
+    the recording, so only the diagnostic path can continue through it.
+    """
+    first_verdict = None
+
+    def _finish(self, winner):
+        if self.first_verdict is None:
+            self.first_verdict = dict(tick=self.tick_n, winner=winner, crowns=dict(self.crowns))
+        if max(self.crowns.values()) >= 3 or self.t >= self.rules.regulation + self.rules.overtime:
+            super()._finish(winner)
+
+
+def replay(case, allow_unsupported=False, *, infer_cycles=True, follow_timeline=False):
     battle = case["battle"]
     players = {side: battle[side]["players"][0] for side in SIDES}
     tower_levels = {side: player["tower_card"]["level"] for side, player in players.items()}
@@ -78,7 +93,8 @@ def replay(case, allow_unsupported=False, *, infer_cycles=True):
         supported = [key for key in cards if key in catalog]
         # Placeholder cards initialize the unused hand and never enter the arena.
         decks.append((supported + [key for key in catalog if key not in supported])[:8])
-    game = Game(*decks, tower_levels={team: tower_levels[side] for side, team in SIDES.items()})
+    engine = TimelineGame if follow_timeline else Game
+    game = engine(*decks, tower_levels={team: tower_levels[side] for side, team in SIDES.items()})
 
     events = sorted(case["events"], key=lambda event: (event["replay_tick_20hz"], event["source_index"]))
     applied = 0
@@ -128,7 +144,15 @@ def replay(case, allow_unsupported=False, *, infer_cycles=True):
             "crowns": battle[side]["crowns"],
             "hp": {key: players[side]["final_tower_hitpoints"][key] for key in TOWERS},
         }
+    tower_losses = [
+        dict(tick=round(t * 20) + 1, team=info["team"], tower=info["tower"], x=info["x"])
+        for t, kind, info in game.events if kind == "death" and info.get("tower")
+    ]
     return {
+        "mode": "timeline" if follow_timeline else "natural",
+        "first_verdict": game.first_verdict if follow_timeline else (
+            dict(tick=game.tick_n, winner=game.winner, crowns=dict(game.crowns)) if game.over else None),
+        "tower_losses": tower_losses,
         "source_row": case["source_row"], "source_shard": case.get("source_shard"),
         "replay_tag": case["replay_tag"],
         "mirrored_lanes": mirrored, "recorded_tower_levels": tower_levels,
@@ -148,11 +172,13 @@ if __name__ == "__main__":
     parser.add_argument("--input", type=Path, default=ROOT / "supported-replays.json")
     parser.add_argument("--output", type=Path, default=ROOT / "replay-comparison.json")
     parser.add_argument("--allow-unsupported", action="store_true", help="Run an incomplete diagnostic")
+    parser.add_argument("--follow-timeline", action="store_true",
+                        help="Diagnostic only: continue after a simulated crown lead until the recorded endpoint")
     args = parser.parse_args()
     cases = load_cases(args.input)
     if not cases:
         raise SystemExit("No eligible replays were found.")
-    results = [replay(case, args.allow_unsupported) for case in cases]
+    results = [replay(case, args.allow_unsupported, follow_timeline=args.follow_timeline) for case in cases]
     output = json.dumps(results, indent=2)
     args.output.write_text(output + "\n", encoding="utf-8")
     print(output)

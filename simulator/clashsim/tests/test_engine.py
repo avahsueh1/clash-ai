@@ -29,11 +29,11 @@ def tower(g, team, kind, left=None):
 
 
 def test_levels_match_known_values():
-    # Level 11 Knight HP 1766, Hog Rider HP 1696, Fireball damage 689, Log damage 290.
+    # Level 11 Knight HP 1766, Hog Rider HP 1696, Fireball damage 689, Log damage 268.
     assert stats.at_level(stats.unit('Knight')['hp'], 'Common', 11) == 1766
     assert stats.at_level(stats.unit('HogRider')['hp'], 'Rare', 11) == 1696
     assert stats.at_level(stats.card('fireball')['dmg'], 'Rare', 11) == 689
-    assert stats.at_level(stats.card('the-log')['dmg'], 'Legendary', 11) == 290
+    assert stats.at_level(stats.card('the-log')['dmg'], 'Legendary', 11) == 268
 
 
 def test_elixir_regen_and_spend():
@@ -484,6 +484,36 @@ def test_walk_around_friendly_tower_from_either_end():
         knight = g.spawn('Knight', team, x, y, deploy=False)
         run(g, 10)
         assert abs(knight.y-y) > 7
+
+
+
+def test_projectile_only_defenders_hit_air_and_ground():
+    for uid, damage in [('Princess', 269), ('Firecracker', 510)]:
+        g = new_game()
+        g.entities.clear()
+        attacker = g.spawn(uid, 'blue', 8, 8, 16, deploy=False)
+        target = g.spawn('Balloon', 'red', 8, 12, 16, deploy=False)
+        nearby = g.spawn('Knight', 'red', 8, 13.5, 16, deploy=False)
+        ally = g.spawn('Knight', 'blue', 8, 10, 16, deploy=False)
+        for e in (target, nearby, ally):
+            e.frozen = 10
+        run(g, 2)
+        assert target.max - target.hp == damage, uid
+        assert nearby.hp < nearby.max and ally.hp == ally.max
+        if uid == 'Firecracker':
+            assert attacker.y < 8
+
+
+def test_log_replay_tower_damage_and_barrel_deployment():
+    g = new_game()
+    t = tower(g, 'red', 'princess', True)
+    g.deploy_recorded('blue', 'the-log', t.x, t.y - 4, 16)
+    run(g, 3)
+    assert t.max - t.hp == 56
+    g.entities.clear()
+    g.deploy_recorded('blue', 'goblin-barrel', 9, 5, 16)
+    run(g, 0.3)
+    assert len(g.entities) == 3 and all(e.deploy == 1.1 for e in g.entities)
 
 
 if __name__ == '__main__':

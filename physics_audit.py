@@ -12,13 +12,13 @@ def arena():
                 tower_levels={"blue": 16, "red": 16})
 
 
-def compare(case, infer_cycles=True):
+def compare(case, infer_cycles=True, *, follow_timeline=False):
     missing = any(case["battle"][s]["players"][0]["tower_card"]["level"] <= 0
                   for s in SIDES)
     if missing:
         return dict(source_row=case["source_row"], replay_tag=case["replay_tag"],
                     excluded="unknown starting tower level", recorded_actions=len(case["events"]))
-    r = replay(case, allow_unsupported=True, infer_cycles=infer_cycles)
+    r = replay(case, allow_unsupported=True, infer_cycles=infer_cycles, follow_timeline=follow_timeline)
     r["hp_delta_sim_minus_recorded"] = {
         s: {k: r["observed"][s]["hp"][k] - r["expected"][s]["hp"][k] for k in TOWERS}
         for s in SIDES}
@@ -126,7 +126,26 @@ def audit():
         new["old_error"] = hp_error([old])
         new["old_error_corrected_lanes"] = total
         new["new_error"] = hp_error([new])
-    return dict(same_coverage_rows=[r["source_row"] for r in paired],
+    # Keep post-verdict commands separate from the normal gameplay metrics.
+    diagnostic = []
+    for case, row in zip(cases, rows):
+        if "excluded" in row:
+            continue
+        if row["actions_after_simulator_end"]:
+            extended = compare(case, follow_timeline=True)
+            assert extended["first_verdict"] == row["first_verdict"]
+            row["timeline_diagnostic"] = {k: extended[k] for k in (
+                "actions_applied", "actions_after_simulator_end", "skipped_actions",
+                "tower_losses", "first_verdict", "simulated_end_tick", "observed")}
+            diagnostic.append(extended)
+        else:
+            diagnostic.append(row)
+    return dict(timeline_diagnostic=dict(
+                    applied=sum(r["actions_applied"] for r in diagnostic),
+                    after_end=sum(r["actions_after_simulator_end"] for r in diagnostic),
+                    skipped=sum(len(r["skipped_actions"]) for r in diagnostic),
+                    hp_error=hp_error(diagnostic)),
+                same_coverage_rows=[r["source_row"] for r in paired],
                 same_coverage_previous_error=sum(r["old_error_corrected_lanes"] for r in paired),
                 same_coverage_new_error=hp_error(paired),
                 orientation_only_error=sum(corrected.values()), previous_hp_error=hp_error(prior), hp_error=hp_error(rows),

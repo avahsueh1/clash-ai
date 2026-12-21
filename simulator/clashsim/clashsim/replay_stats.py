@@ -3,6 +3,10 @@
 
 def supplement(data):
     units = data['units']
+    # The old export left projectile-only attackers with a zero melee entry.
+    units['Princess'].update(dmg=[139,153,168,185,203,223,245,269], spl=2.0, lt=2.7)
+    units['Firecracker'].update(dmg=[25,27,30,33,36,40,44,48,53,58,64,70,77,84,93,102],
+                                spl=0.4, ps=500/60)
     units['Balloon']['dsc'] = 1
     units['BalloonBomb']['dd'] = [150,165,181,199,219,240,264,290,318,349,384]
     units['Berserker'] = dict(units['Knight'], n='Berserker', id='Berserker',
@@ -13,6 +17,7 @@ def supplement(data):
         rar='Epic', hp=[51,56,61,67,74,81,89,98,108,119,130],
         dmg=[55,61,67,74,81,89,98,108,118,130,143])
     cards = {c['k']: c for c in data['cards']}
+    cards['the-log'].update(dmg=[222,244,268,295,324,355,390,429], ctp=-87)
     cards['fireball']['ctp'] = -75
     cards['berserker'] = dict(cards['knight'], k='berserker', n='Berserker', u='Berserker', e=2)
 

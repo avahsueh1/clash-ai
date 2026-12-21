@@ -3,7 +3,27 @@
 Run `python physics_audit.py` from this directory. The script writes `physics-audit.json`.
 Baseline is the bundled Python clashsim at commit 40c3a8f. This does not test RoyaleSim or a separate simulator checkout.
 
-## Targeting, movement, timing and orientation
+## Early endings and replay coverage
+
+The early endings are **still present in normal gameplay**. They arise when simulated tower losses give one side a crown lead before the recording ends. The simulator correctly ends an uneven game at regulation or on the first overtime lead. The earlier validator dropped all subsequent commands, which prevented a full timeline comparison.
+
+| Row | Recorded endpoint | Original simulated end | New natural end | New diagnostic endpoint | Commands in diagnostic |
+|---|---:|---:|---:|---:|---:|
+| 15 | 251.55 s | 198.95 s | 180 s | 251.55 s | 92/92 |
+| 33 | 211.05 s | 180 s | 180 s | 211.05 s | 67/67 |
+
+In commit 132d54b, row 15 ended when a Rocket destroyed the red Princess Tower after Goblin Barrel hits and Log chip damage. Some defensive Logs had already moved past the landing area. Row 33 lost a blue tower around 164.7 s after Giant Skeleton and Minion attacks. The defending Princess could never fire because the legacy export supplied zero damage. Firecracker had the same defect. The [legacy data](https://github.com/RoyaleAPI/cr-api-data/blob/master/docs/json/cards_stats.json) uses a decorative Princess projectile and a separate Firecracker explosion.
+
+The update restores [Princess splash](https://liquipedia.net/clashroyale/Princess) and [Firecracker fragments](https://liquipedia.net/clashroyale/Firecracker), uses [Goblin Barrel deployment time](https://liquipedia.net/clashroyale/Goblin_Barrel), and applies the [June Log tower adjustment](https://supercell.com/en/games/clashroyale/blog/release-notes/june-balance-changes-2026/). The fragment fan and recoil are approximate. The old air-defense failure is resolved, but ranged troops can now remain uncontested for too long. In both updated games red loses a tower before regulation ends, at 159.50 and 140.85 s respectively. Row 15 is further from the recorded endpoint. The logs do not show the real positions, intermediate HP or exact defense timings needed to distinguish pathing, missed counters and variant effects.
+
+### Two separate comparisons
+
+- **Natural play** uses the original match rules. Compared with 132d54b, absolute HP error across 30 tower values fell from 30,439 to 25,456 (16.4%). Applied commands fell from 182 to 174 of 223. Exact crown scores rose from 0/5 to 1/5. The shorter timeline confounds that HP improvement.
+- **Timeline diagnostic** keeps the first simulated verdict, then allows the evaluator to continue through a crown lead. It stops at king destruction, maximum match duration, or the recorded endpoint. Post-verdict actions are counterfactual and never count toward natural match accuracy. It applied 222/223 commands with zero discarded after early finishes. The remaining command was an unconfirmed hero ability. The diagnostic HP error was 29,807.
+
+Run `python physics_audit.py` for both results. Use `python validate_replays.py --input replay-validation.json --allow-unsupported --follow-timeline` for a standalone diagnostic. Omit `--follow-timeline` for normal play. The JSON records the first verdict and all tower losses. Compare the current run with `git show 132d54b:physics-audit.json` for the preceding snapshot. Historical sections below refer to the earlier runs.
+
+## Historical targeting, movement, timing and orientation
 
 The previous score of 48,524 included a lane-label mismatch. The validator now maps simulated towers back to raw replay X when the recording marks inversion. The transform agrees with the raw and native X coordinates on all available placements. Row 15 supports the interpretation because the concentrated Rocket and Goblin Barrel casts hit the opposite native lane from the reported damaged tower. The replay data does not independently specify the final HP convention, so a one-lane recording would help confirm it.
 

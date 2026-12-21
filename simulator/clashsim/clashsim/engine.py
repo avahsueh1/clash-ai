@@ -212,7 +212,9 @@ class Game:
         for k in range(n):
             a = 0 if n == 1 else k / n * 2 * math.pi + 0.3
             d = 0 if n == 1 else rad
-            self._add(uid, team, clamp_x(x + math.cos(a) * d), clamp_y(y + math.sin(a) * d), lv, card=key)
+            unit = self._add(uid, team, clamp_x(x + math.cos(a) * d), clamp_y(y + math.sin(a) * d), lv, card=key)
+            if key == 'goblin-barrel':
+                unit.deploy = 1.1
 
     def _cast(self, team, c, x, y, lv, *, evolved=False):
         dmg = float(stats.at_level(c['dmg'], c['rar'], lv))
@@ -308,7 +310,12 @@ class Game:
             self.projectiles.append(Projectile(
                 x=a.x, y=a.y, target=t, tx=t.x, ty=t.y, speed=u['ps'], dmg=dmg, splash=u['spl'],
                 team=a.team, air=u['air'], gnd=u['gnd'], ctp=u['ctp'], freeze=u['frz'], push=0,
-                homing=True, kind='unit', src_id=a.id))
+                homing=a.uid not in ('Princess', 'Firecracker'),
+                kind='Firecracker' if a.uid == 'Firecracker' else 'unit', src_id=a.id))
+            if a.uid == 'Firecracker':
+                angle = math.atan2(t.y - a.y, t.x - a.x)
+                a.x = clamp_x(a.x - 2 * math.cos(angle))
+                a.y = clamp_y(a.y - 2 * math.sin(angle))
         elif u['spl'] > 0:
             self_centred = u['rng'] < 2
             cx, cy = (a.x, a.y) if self_centred else (t.x, t.y)
@@ -626,7 +633,21 @@ class Game:
                 p.x += dx / d * s; p.y += dy / d * s
                 continue
             p.done = True
-            if p.splash > 0:
+            if p.kind == 'Firecracker':
+                # Five fragments fan out from the impact. Each can hit a given
+                # victim once, including the unit at the point of impact.
+                angle = math.atan2(dy, dx)
+                for offset in (-40, -20, 0, 20, 40):
+                    theta = angle + math.radians(offset)
+                    ux, uy = math.cos(theta), math.sin(theta)
+                    for e in self.entities:
+                        if e.team == p.team or e.hp <= 0:
+                            continue
+                        x, y = e.x-p.tx, e.y-p.ty
+                        dist = min(5.0, max(0.0, x*ux + y*uy))
+                        if math.hypot(x-dist*ux, y-dist*uy) <= e.r + p.splash:
+                            self._damage(e, round(p.dmg/3) if e.tower else p.dmg)
+            elif p.splash > 0:
                 crown = None
                 if p.kind in ('rocket', 'fireball'):
                     scaled = p.dmg * (100 + p.ctp) / 100
@@ -650,7 +671,10 @@ class Game:
                     continue
                 if abs(e.x - lg['x']) <= lg['hw'] + e.r and abs(e.y - lg['y']) <= lg['hd'] + e.r:
                     lg['hit'].add(e.id)
-                    self._damage(e, lg['dmg'], lg['ctp'])
+                    damage = lg['dmg']
+                    if e.tower:
+                        damage = round(damage * (100 + lg['ctp']) / 100)
+                    self._damage(e, damage)
                     if e.m != math.inf:
                         e.y = clamp_y(e.y + lg['dy'] * lg['push'])
                         e.walked, e.charging = 0.0, False

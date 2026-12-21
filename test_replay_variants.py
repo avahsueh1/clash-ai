@@ -1,6 +1,6 @@
 import unittest
 
-from validate_replays import ROOT, load_cases, mirrored_lanes, resolve_play, stats
+from validate_replays import ROOT, TimelineGame, replay, load_cases, mirrored_lanes, resolve_play, stats
 
 
 class TestVariants(unittest.TestCase):
@@ -44,3 +44,29 @@ class TestOrientation(unittest.TestCase):
         with self.assertRaises(ValueError):
             mirrored_lanes({'events': [{'coordinates': {'inversion_applied': b}}
                                        for b in (True, False)]})
+
+
+class TestReplayTimeline(unittest.TestCase):
+    def test_early_verdict_does_not_drop_later_commands_in_diagnostic(self):
+        cases = load_cases(ROOT / 'replay-validation.json')
+        for case in cases:
+            if case['source_row'] not in (15, 33):
+                continue
+            with self.subTest(row=case['source_row']):
+                normal = replay(case, True)
+                extended = replay(case, True, follow_timeline=True)
+                self.assertEqual(extended['first_verdict'], normal['first_verdict'])
+                self.assertEqual(extended['actions_applied'], len(case['events']))
+                self.assertEqual(extended['simulated_end_tick'], extended['comparison_tick'])
+                self.assertEqual(extended['actions_after_simulator_end'], 0)
+                self.assertEqual(extended['tower_losses'][:len(normal['tower_losses'])],
+                                 normal['tower_losses'])
+
+    def test_terminal_king_loss_still_stops_timeline(self):
+        game = TimelineGame(list(stats.cards())[:8], list(stats.cards())[:8])
+        king = next(e for e in game.towers('red') if e.tower == 'king')
+        king.hp = 0
+        game.step()
+        self.assertTrue(game.over)
+        self.assertEqual(game.first_verdict['winner'], 'blue')
+        self.assertEqual(game.first_verdict['tick'], 1)
