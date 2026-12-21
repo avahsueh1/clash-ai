@@ -8,7 +8,8 @@ _PATH = Path(__file__).resolve().parent / 'data' / 'card_stats.json'
 
 @lru_cache(maxsize=1)
 def _data():
-    return json.load(open(_PATH))
+    from .replay_stats import supplement
+    return supplement(json.loads(_PATH.read_text(encoding="utf-8")))
 
 
 def units():

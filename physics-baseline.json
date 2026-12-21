@@ -1,0 +1,908 @@
+{
+  "partial_replays": 5,
+  "crown_matches": 1,
+  "hp_matches": 0,
+  "applied": 100,
+  "recorded": 223,
+  "skipped_by_action": [
+    [
+      "rocket",
+      11
+    ],
+    [
+      "cannon",
+      11
+    ],
+    [
+      "goblin-barrel",
+      10
+    ],
+    [
+      "ice-golem",
+      6
+    ],
+    [
+      "firecracker",
+      6
+    ],
+    [
+      "earthquake",
+      6
+    ],
+    [
+      "skeleton-army",
+      5
+    ],
+    [
+      "musketeer",
+      4
+    ],
+    [
+      "minion-horde",
+      4
+    ],
+    [
+      "princess",
+      3
+    ],
+    [
+      "valkyrie",
+      3
+    ],
+    [
+      "lightning",
+      2
+    ],
+    [
+      "berserker",
+      2
+    ],
+    [
+      "skeletons",
+      1
+    ],
+    [
+      "activate_ability",
+      1
+    ]
+  ],
+  "after_end": 48,
+  "fireball": {
+    "row": 1365,
+    "level": 16,
+    "cast_seconds": 16.2,
+    "target": {
+      "x": 10500,
+      "y": 500
+    },
+    "assumed_start_hp": 7728.0,
+    "recorded_final_hp": 7453,
+    "recorded_total_loss": 275.0,
+    "simulated_isolated_loss": 330.3,
+    "simulated_travel_seconds": 2.9
+  },
+  "death_effects": [
+    {
+      "parent": "GiantSkeleton",
+      "child": "GiantSkeletonBomb",
+      "spawned": true,
+      "configured_delay_ticks": 60,
+      "first_damage_tick": 1
+    },
+    {
+      "parent": "BombTower",
+      "child": "BombTowerBomb",
+      "spawned": true,
+      "configured_delay_ticks": 60,
+      "first_damage_tick": 1
+    },
+    {
+      "parent": "SkeletonBalloon",
+      "child": "SkeletonContainer",
+      "spawned": true,
+      "configured_delay_ticks": 12,
+      "first_damage_tick": 1
+    },
+    {
+      "parent": "Balloon",
+      "child": "BalloonBomb",
+      "spawned": false,
+      "configured_delay_ticks": 60,
+      "first_damage_tick": null
+    }
+  ],
+  "dead_collision_displacement_tiles": 0.3,
+  "zero_hp_after_resolution": {
+    "victim_first": [
+      "Knight"
+    ],
+    "victim_last": []
+  },
+  "matches": [
+    {
+      "source_row": 15,
+      "source_shard": null,
+      "replay_tag": "efa78643d0474f81a2d7dfa1da271549",
+      "recorded_tower_levels": {
+        "team": 16,
+        "opponent": 16
+      },
+      "unsupported_deck_cards": {
+        "team": [
+          "cannon-ev1",
+          "goblin-barrel",
+          "princess-ev1",
+          "rocket"
+        ],
+        "opponent": [
+          "cannon-ev1",
+          "ice-golem-hero",
+          "musketeer-hero",
+          "rocket"
+        ]
+      },
+      "skipped_actions": [
+        {
+          "tick": 198,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 348,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 511,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 544,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 594,
+          "kind": "play_card",
+          "card": "princess"
+        },
+        {
+          "tick": 778,
+          "kind": "play_card",
+          "card": "ice-golem"
+        },
+        {
+          "tick": 1007,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 1046,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 1351,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 1391,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 1616,
+          "kind": "play_card",
+          "card": "ice-golem"
+        },
+        {
+          "tick": 1631,
+          "kind": "play_card",
+          "card": "princess"
+        },
+        {
+          "tick": 1693,
+          "kind": "play_card",
+          "card": "musketeer"
+        },
+        {
+          "tick": 2187,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 2332,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 2371,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 2414,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 2422,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 2491,
+          "kind": "play_card",
+          "card": "princess"
+        },
+        {
+          "tick": 2596,
+          "kind": "play_card",
+          "card": "musketeer"
+        },
+        {
+          "tick": 2675,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 2732,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 2928,
+          "kind": "play_card",
+          "card": "ice-golem"
+        },
+        {
+          "tick": 2957,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 3118,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 3183,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 3271,
+          "kind": "play_card",
+          "card": "ice-golem"
+        },
+        {
+          "tick": 3288,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 3311,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 3436,
+          "kind": "play_card",
+          "card": "rocket"
+        },
+        {
+          "tick": 3511,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 3555,
+          "kind": "play_card",
+          "card": "musketeer"
+        },
+        {
+          "tick": 3581,
+          "kind": "play_card",
+          "card": "ice-golem"
+        }
+      ],
+      "actions_applied": 25,
+      "recorded_actions": 92,
+      "actions_after_simulator_end": 34,
+      "simulated_end_tick": 3600,
+      "comparison_tick": 5031,
+      "simulator_ended": true,
+      "expected": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4084,
+            "princess_right": 0
+          }
+        },
+        "opponent": {
+          "crowns": 1,
+          "hp": {
+            "king": 7728,
+            "princess_left": 154,
+            "princess_right": 4858
+          }
+        }
+      },
+      "observed": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 7220,
+            "princess_left": 0,
+            "princess_right": 4858
+          }
+        },
+        "opponent": {
+          "crowns": 1,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 2549
+          }
+        }
+      },
+      "crowns_match": true,
+      "tower_hp_match": false,
+      "hp_delta_sim_minus_recorded": {
+        "team": {
+          "king": -508,
+          "princess_left": -4084,
+          "princess_right": 4858
+        },
+        "opponent": {
+          "king": 0,
+          "princess_left": 4704,
+          "princess_right": -2309
+        }
+      },
+      "first_skipped_seconds": 9.9
+    },
+    {
+      "source_row": 25,
+      "source_shard": null,
+      "replay_tag": "412cd93894e7427c9c9fe8a0c26823bd",
+      "recorded_tower_levels": {
+        "team": 16,
+        "opponent": 16
+      },
+      "unsupported_deck_cards": {
+        "team": [
+          "cannon-ev1",
+          "earthquake",
+          "firecracker-ev1"
+        ],
+        "opponent": [
+          "firecracker-ev1",
+          "lightning",
+          "minion-horde-ev1"
+        ]
+      },
+      "skipped_actions": [
+        {
+          "tick": 378,
+          "kind": "play_card",
+          "card": "minion-horde"
+        },
+        {
+          "tick": 496,
+          "kind": "play_card",
+          "card": "firecracker"
+        },
+        {
+          "tick": 1212,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 1221,
+          "kind": "play_card",
+          "card": "lightning"
+        },
+        {
+          "tick": 2162,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 2813,
+          "kind": "play_card",
+          "card": "firecracker"
+        },
+        {
+          "tick": 3038,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 3205,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 3346,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 3524,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 3671,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 3864,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 3981,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 4042,
+          "kind": "play_card",
+          "card": "cannon"
+        },
+        {
+          "tick": 4136,
+          "kind": "play_card",
+          "card": "earthquake"
+        },
+        {
+          "tick": 4155,
+          "kind": "play_card",
+          "card": "firecracker"
+        }
+      ],
+      "actions_applied": 28,
+      "recorded_actions": 44,
+      "actions_after_simulator_end": 0,
+      "simulated_end_tick": 4281,
+      "comparison_tick": 4281,
+      "simulator_ended": false,
+      "expected": {
+        "team": {
+          "crowns": 1,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 3421
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 7416,
+            "princess_left": 23,
+            "princess_right": 0
+          }
+        }
+      },
+      "observed": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 4350
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 193,
+            "princess_right": 1948
+          }
+        }
+      },
+      "crowns_match": false,
+      "tower_hp_match": false,
+      "hp_delta_sim_minus_recorded": {
+        "team": {
+          "king": 0,
+          "princess_left": 0,
+          "princess_right": 929
+        },
+        "opponent": {
+          "king": 312,
+          "princess_left": 170,
+          "princess_right": 1948
+        }
+      },
+      "first_skipped_seconds": 18.9
+    },
+    {
+      "source_row": 33,
+      "source_shard": null,
+      "replay_tag": "55c7ac699b1447d29ed3fe8d77d52a3c",
+      "recorded_tower_levels": {
+        "team": 16,
+        "opponent": 16
+      },
+      "unsupported_deck_cards": {
+        "team": [
+          "goblin-barrel-ev1",
+          "skeleton-army-ev1",
+          "valkyrie-hero"
+        ],
+        "opponent": [
+          "firecracker-ev1",
+          "lightning",
+          "minion-horde-ev1"
+        ]
+      },
+      "skipped_actions": [
+        {
+          "tick": 311,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 572,
+          "kind": "play_card",
+          "card": "skeleton-army"
+        },
+        {
+          "tick": 723,
+          "kind": "play_card",
+          "card": "firecracker"
+        },
+        {
+          "tick": 916,
+          "kind": "play_card",
+          "card": "minion-horde"
+        },
+        {
+          "tick": 1011,
+          "kind": "play_card",
+          "card": "skeleton-army"
+        },
+        {
+          "tick": 1678,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 1777,
+          "kind": "play_card",
+          "card": "skeleton-army"
+        },
+        {
+          "tick": 1782,
+          "kind": "play_card",
+          "card": "minion-horde"
+        },
+        {
+          "tick": 2501,
+          "kind": "play_card",
+          "card": "valkyrie"
+        },
+        {
+          "tick": 2626,
+          "kind": "play_card",
+          "card": "lightning"
+        },
+        {
+          "tick": 2711,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 2722,
+          "kind": "play_card",
+          "card": "firecracker"
+        },
+        {
+          "tick": 2761,
+          "kind": "play_card",
+          "card": "skeleton-army"
+        },
+        {
+          "tick": 2929,
+          "kind": "play_card",
+          "card": "valkyrie"
+        },
+        {
+          "tick": 2984,
+          "kind": "play_card",
+          "card": "minion-horde"
+        },
+        {
+          "tick": 3006,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        },
+        {
+          "tick": 3417,
+          "kind": "play_card",
+          "card": "firecracker"
+        },
+        {
+          "tick": 3461,
+          "kind": "play_card",
+          "card": "valkyrie"
+        },
+        {
+          "tick": 3465,
+          "kind": "play_card",
+          "card": "skeleton-army"
+        },
+        {
+          "tick": 3505,
+          "kind": "play_card",
+          "card": "goblin-barrel"
+        }
+      ],
+      "actions_applied": 33,
+      "recorded_actions": 67,
+      "actions_after_simulator_end": 14,
+      "simulated_end_tick": 3600,
+      "comparison_tick": 4221,
+      "simulator_ended": true,
+      "expected": {
+        "team": {
+          "crowns": 1,
+          "hp": {
+            "king": 7362,
+            "princess_left": 1814,
+            "princess_right": 4696
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 585,
+            "princess_right": 0
+          }
+        }
+      },
+      "observed": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 6810,
+            "princess_left": 3069,
+            "princess_right": 0
+          }
+        },
+        "opponent": {
+          "crowns": 1,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4228,
+            "princess_right": 4018
+          }
+        }
+      },
+      "crowns_match": false,
+      "tower_hp_match": false,
+      "hp_delta_sim_minus_recorded": {
+        "team": {
+          "king": -552,
+          "princess_left": 1255,
+          "princess_right": -4696
+        },
+        "opponent": {
+          "king": 0,
+          "princess_left": 3643,
+          "princess_right": 4018
+        }
+      },
+      "first_skipped_seconds": 15.55
+    },
+    {
+      "source_row": 4089,
+      "replay_tag": "00d2b3adfb15487d919f27b88a237e2c",
+      "excluded": "unknown starting tower level",
+      "recorded_actions": 11
+    },
+    {
+      "source_row": 1365,
+      "source_shard": 0,
+      "replay_tag": "7701c6dad16544ef81515b19071eec3f",
+      "recorded_tower_levels": {
+        "team": 16,
+        "opponent": 16
+      },
+      "unsupported_deck_cards": {
+        "team": [
+          "berserker-hero",
+          "cannon-ev1",
+          "giant-snowball-ev1",
+          "rocket"
+        ],
+        "opponent": [
+          "cannon-ev1",
+          "ice-golem-hero",
+          "musketeer-hero"
+        ]
+      },
+      "skipped_actions": [
+        {
+          "tick": 195,
+          "kind": "play_card",
+          "card": "ice-golem"
+        },
+        {
+          "tick": 411,
+          "kind": "play_card",
+          "card": "berserker"
+        },
+        {
+          "tick": 731,
+          "kind": "play_card",
+          "card": "berserker"
+        }
+      ],
+      "actions_applied": 8,
+      "recorded_actions": 11,
+      "actions_after_simulator_end": 0,
+      "simulated_end_tick": 1051,
+      "comparison_tick": 1051,
+      "simulator_ended": false,
+      "expected": {
+        "team": {
+          "crowns": 3,
+          "hp": {
+            "king": 7453,
+            "princess_left": 4858,
+            "princess_right": 4858
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 0,
+            "princess_left": 0,
+            "princess_right": 0
+          }
+        }
+      },
+      "observed": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 7398,
+            "princess_left": 4858,
+            "princess_right": 4858
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 3817
+          }
+        }
+      },
+      "crowns_match": false,
+      "tower_hp_match": false,
+      "hp_delta_sim_minus_recorded": {
+        "team": {
+          "king": -55,
+          "princess_left": 0,
+          "princess_right": 0
+        },
+        "opponent": {
+          "king": 7728,
+          "princess_left": 4858,
+          "princess_right": 3817
+        }
+      },
+      "first_skipped_seconds": 9.75
+    },
+    {
+      "source_row": 4254,
+      "source_shard": 0,
+      "replay_tag": "785a60752a6c4a7789da33b7aef39943",
+      "recorded_tower_levels": {
+        "team": 16,
+        "opponent": 16
+      },
+      "unsupported_deck_cards": {
+        "team": [
+          "arrows",
+          "battle-ram-ev1",
+          "elite-barbarians-ev1",
+          "heal-spirit"
+        ],
+        "opponent": [
+          "cannon-ev1",
+          "musketeer-hero",
+          "skeletons-ev1"
+        ]
+      },
+      "skipped_actions": [
+        {
+          "tick": 566,
+          "kind": "play_card",
+          "card": "skeletons"
+        },
+        {
+          "tick": 834,
+          "kind": "play_card",
+          "card": "musketeer"
+        },
+        {
+          "tick": 905,
+          "kind": "activate_ability",
+          "card": null
+        }
+      ],
+      "actions_applied": 6,
+      "recorded_actions": 9,
+      "actions_after_simulator_end": 0,
+      "simulated_end_tick": 1221,
+      "comparison_tick": 1221,
+      "simulator_ended": false,
+      "expected": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 0,
+            "princess_left": 0,
+            "princess_right": 0
+          }
+        },
+        "opponent": {
+          "crowns": 3,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 4858
+          }
+        }
+      },
+      "observed": {
+        "team": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 2733,
+            "princess_right": 2143
+          }
+        },
+        "opponent": {
+          "crowns": 0,
+          "hp": {
+            "king": 7728,
+            "princess_left": 4858,
+            "princess_right": 4858
+          }
+        }
+      },
+      "crowns_match": false,
+      "tower_hp_match": false,
+      "hp_delta_sim_minus_recorded": {
+        "team": {
+          "king": 7728,
+          "princess_left": 2733,
+          "princess_right": 2143
+        },
+        "opponent": {
+          "king": 0,
+          "princess_left": 0,
+          "princess_right": 0
+        }
+      },
+      "first_skipped_seconds": 28.3
+    }
+  ]
+}
