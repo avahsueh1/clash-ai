@@ -46,7 +46,7 @@ Royal Recruits needing both, Miner and Goblin Drill anywhere, spells anywhere); 
 targeting with building-only units; melee, projectiles and splash; Ice Spirit's kamikaze freeze; Tesla
 hiding and popping up; X-Bow's 3.5 s deploy and 11.5-tile range; building lifetime decay; spawners;
 death damage and death spawns; mass-weighted collision pushing; bridges and the Hog Rider's river jump;
-Fireball (flies from your king tower, splash, knockback, 30% crown-tower damage) and The Log (rolls
+Fireball (flies from your king tower, splash, knockback, 25% replay-era crown-tower damage) and The Log (rolls
 10.1 tiles, ground only, hits each unit once, pushback, 20% crown-tower damage); king activation on
 damage or on losing a princess tower; crowns, overtime and the lowest-tower tiebreak.
 
@@ -60,7 +60,7 @@ damage.
 
 ## Not modelled yet
 
-Other spells, inferno ramp-up, evolutions, heroes and champion abilities (including the Golden Knight's
+Remaining spells, inferno ramp-up, most evolutions, heroes and champion abilities (including the Golden Knight's
 chain dash), the Fisherman's hook, shields, the king tower's start-up time (a knob, default 0), real
 pathfinding and retarget subtleties.
 
@@ -96,3 +96,12 @@ dash, plus the files' 0.1 s after landing), and whether the Mega Knight's leap c
 3. `selfplay/`: PPO against a pool of past policies with a leash to the imitation policy that loosens
    where the simulator has been verified.
 4. Speed: vectorise the engine (NumPy or JAX) once the rules settle.
+
+
+## Replay calibration
+
+The supplemental card tables in `clashsim/replay_stats.py` apply to all games.
+The engine also supports Rocket, Lightning, Freeze, Earthquake, Goblin Barrel and Berserker.
+Use `Game.deploy_recorded(..., evolved=True)` for evolved Goblin Barrel or Skeletons.
+The replay validator handles form inference. Ordinary hand play uses base forms.
+See [the offline audit](../../PHYSICS_AUDIT.md) for the balance assumptions and test results.
